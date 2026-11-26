@@ -107,7 +107,7 @@ export default function Booking({
 
             <div className="min-h-screen bg-gray-50">
                 {/* Top Header */}
-                <header className="border-b border-red-800 bg-[#b91c1c] text-white">
+                <header className=" bg-[#b91c1c] text-white">
                     <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center justify-between px-3 sm:px-4 lg:px-5">
                         <div className="flex items-center gap-3">
                             <Link
@@ -148,7 +148,7 @@ export default function Booking({
                                         className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 py-1.5 pl-2 pr-3 transition hover:bg-white/20"
                                     >
                                         {/* Logged-in user's initials */}
-                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-[#b91c1c] shadow-sm">
+                                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-[#b91c1c] shadow-sm">
                                             {auth.user.name
                                                 ?.trim()
                                                 .split(/\s+/)

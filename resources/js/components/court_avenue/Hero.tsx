@@ -39,7 +39,7 @@ export default function Hero() {
     return (
         <section
             id="home"
-            className="relative isolate flex min-h-[calc(100svh-72px)] scroll-mt-[72px] items-center overflow-hidden bg-neutral-950 sm:min-h-[calc(100svh-78px)]"
+            className="relative isolate flex min-h-screen scroll-mt-0 items-center overflow-hidden bg-neutral-950"
         >
             {/* Background image */}
             <div
@@ -56,7 +56,7 @@ export default function Hero() {
             <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/35 via-transparent to-black/10" />
 
             {/* Content */}
-            <div className="mx-auto flex w-full max-w-7xl items-center px-4 py-12 sm:px-6 sm:py-16 md:py-20 lg:px-8 lg:py-24">
+            <div className="mx-auto flex w-full max-w-7xl items-center px-4 pb-12 pt-28 sm:px-6 sm:pb-16 sm:pt-32 md:pb-20 md:pt-36 lg:px-8 lg:pt-40">
                 <div className="w-full max-w-3xl text-white">
                     {/* Welcome badge */}
                     <Reveal direction="up" delay={0.05}>

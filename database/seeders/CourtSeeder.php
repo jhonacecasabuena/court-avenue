@@ -19,7 +19,7 @@ class CourtSeeder extends Seeder
             'court_type' => 'indoor',
             'capacity' => 4,
             'lighting' => true,
-            'image' => '/images/court_avenue/court.jpg',
+            'image' => '/images/court_avenue/court1.jpg',
             'price' => 300.00,
         ]);
 

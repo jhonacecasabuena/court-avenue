@@ -119,7 +119,7 @@ export default function AuthSimpleLayout({
                         {children}
 
                         {/* Back to Court Avenue */}
-                        <div className="mt-8 flex justify-center">
+                        {/* <div className="mt-8 flex justify-center">
                             <Link
                                 href={home()}
                                 className="group inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition-colors hover:text-[#b91c1c]"
@@ -127,12 +127,12 @@ export default function AuthSimpleLayout({
                                 <ArrowLeft className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5" />
                                 Back to Home
                             </Link>
-                        </div>
+                        </div> */}
                         {/* Footer */}
-                        <div className="mt-6 text-center text-[11px] text-gray-400 sm:mt-8 sm:text-xs">
+                        {/* <div className="mt-6 text-center text-[11px] text-gray-400 sm:mt-8 sm:text-xs">
                             © {new Date().getFullYear()} Court Avenue. All
                             rights reserved.
-                        </div>
+                        </div> */}
                     </div>
                 </div>
             </div>

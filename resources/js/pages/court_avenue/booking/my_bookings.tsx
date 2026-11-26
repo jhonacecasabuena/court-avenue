@@ -10,6 +10,7 @@ import {
     Clock3,
     Copy,
     CreditCard,
+    Download,
     ExternalLink,
     Home,
     Inbox,
@@ -504,7 +505,7 @@ export default function MyBookings({ bookings }: Props) {
                                         }
                                         className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white py-1.5 pl-2 pr-3 text-sm font-semibold text-neutral-700 shadow-sm transition hover:border-red-200 hover:bg-red-50 hover:text-[#b0002a]"
                                     >
-                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#b91c1c] text-sm font-bold text-white">
+                                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#b91c1c] text-sm font-bold text-white">
                                             {auth.user?.name
                                                 ? auth.user.name
                                                       .trim()
@@ -1692,7 +1693,7 @@ export default function MyBookings({ bookings }: Props) {
                                         id="payment-details-title"
                                         className="text-sm font-extrabold text-gray-900"
                                     >
-                                        Court Avenue Payments
+                                        Court Avenue Payment Details
                                     </h2>
                                     <p className="mt-0.5 text-xs text-gray-600">
                                         Payment instructions and account details
@@ -1713,121 +1714,142 @@ export default function MyBookings({ bookings }: Props) {
                         {/* Scrollable Payment Documents */}
                         <div className="space-y-4 overflow-y-auto p-5">
                             {/* Bank Account */}
-                            <section className="rounded-xl border border-gray-200 p-4">
-                                <div className="mb-3 flex items-center gap-2">
-                                    <Landmark className="h-4 w-4 text-[#b91c1c]" />
-                                    <h3 className="text-sm font-bold text-gray-900">
-                                        Bank Transfer
-                                    </h3>
-                                </div>
-
-                                <div className="space-y-3 text-xs">
-                                    <div>
-                                        <p className="text-gray-500">
-                                            Bank Name
-                                        </p>
-                                        <p className="mt-1 font-semibold text-gray-900">
-                                            YOUR BANK NAME
-                                        </p>
+                            {/* <section className="rounded-xl border border-gray-200 p-4">
+                                    <div className="mb-3 flex items-center gap-2">
+                                        <Landmark className="h-4 w-4 text-[#b91c1c]" />
+                                        <h3 className="text-sm font-bold text-gray-900">
+                                            Bank Transfer
+                                        </h3>
                                     </div>
 
-                                    <div>
-                                        <p className="text-gray-500">
-                                            Account Name
-                                        </p>
-                                        <p className="mt-1 font-semibold text-gray-900">
-                                            COURT AVENUE ACCOUNT NAME
-                                        </p>
-                                    </div>
+                                    <div className="space-y-3 text-xs">
+                                        <div>
+                                            <p className="text-gray-500">
+                                                Bank Name
+                                            </p>
+                                            <p className="mt-1 font-semibold text-gray-900">
+                                                YOUR BANK NAME
+                                            </p>
+                                        </div>
 
-                                    <div>
-                                        <p className="text-gray-500">
-                                            Account Number
-                                        </p>
-                                        <p className="mt-1 break-all font-bold tracking-wide text-gray-900">
-                                            YOUR ACCOUNT NUMBER
-                                        </p>
-                                    </div>
-                                </div>
-                            </section>
+                                        <div>
+                                            <p className="text-gray-500">
+                                                Account Name
+                                            </p>
+                                            <p className="mt-1 font-semibold text-gray-900">
+                                                COURT AVENUE ACCOUNT NAME
+                                            </p>
+                                        </div>
 
-                            {/* QR Payment Code 1 */}
+                                        <div>
+                                            <p className="text-gray-500">
+                                                Account Number
+                                            </p>
+                                            <p className="mt-1 break-all font-bold tracking-wide text-gray-900">
+                                                YOUR ACCOUNT NUMBER
+                                            </p>
+                                        </div>
+                                    </div>
+                                </section> */}
+
                             {/* QR Payment Code 1 */}
                             <section className="rounded-xl border border-gray-200 p-4">
                                 <div className="mb-3 flex items-center gap-2">
                                     <QrCode className="h-4 w-4 text-[#b91c1c]" />
                                     <h3 className="text-sm font-bold text-gray-900">
-                                        QR Payment 1
+                                        GCash QR Code
                                     </h3>
                                 </div>
 
                                 <div className="flex justify-center rounded-lg bg-gray-50 p-3">
                                     <img
-                                        src="/images/payment/qr-payment-1.png"
-                                        alt="Court Avenue QR payment code 1"
-                                        className="max-h-64 w-full max-w-64 rounded-lg object-contain"
+                                        src="/storage/qr_code/gcashqr.jpg"
+                                        alt="Court Avenue GCash QR payment code"
+                                        className="w-full rounded-lg object-contain"
                                     />
                                 </div>
 
-                                <p className="mt-2 text-center text-[11px] text-gray-500">
+                                <p className="mt-2 text-center text-[11px] text-gray-800">
                                     Scan using your supported payment app.
                                 </p>
 
-                                <div className="mt-3 flex justify-center">
+                                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                                    {/* Download QR */}
                                     <a
-                                        href="/images/payment/qr-payment-1.png"
+                                        href="/storage/qr_code/gcashqr.jpg"
+                                        download="Court-Avenue-GCash-QR.jpg"
+                                        className="inline-flex items-center gap-2 rounded-lg bg-[#b91c1c] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#991b1b]"
+                                    >
+                                        <Download className="h-3.5 w-3.5" />
+                                        Download QR
+                                    </a>
+
+                                    {/* Open QR */}
+                                    <a
+                                        href="/storage/qr_code/gcashqr.jpg"
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-[#b91c1c] hover:text-[#b91c1c]"
                                     >
                                         <ExternalLink className="h-3.5 w-3.5" />
-                                        Open QR in New Tab
+                                        Enlarge QR Code
                                     </a>
                                 </div>
                             </section>
 
                             {/* QR Payment Code 2 */}
-
+                            {/* QR Payment Code 2 */}
                             <section className="rounded-xl border border-gray-200 p-4">
                                 <div className="mb-3 flex items-center gap-2">
                                     <QrCode className="h-4 w-4 text-[#b91c1c]" />
                                     <h3 className="text-sm font-bold text-gray-900">
-                                        QR Payment 2
+                                        BPI QR Code
                                     </h3>
                                 </div>
 
                                 <div className="flex justify-center rounded-lg bg-gray-50 p-3">
                                     <img
-                                        src="/images/payment/qr-payment-2.png"
-                                        alt="Court Avenue QR payment code 2"
-                                        className="max-h-64 w-full max-w-64 rounded-lg object-contain"
+                                        src="/storage/qr_code/bpiqr.jpg"
+                                        alt="Court Avenue BPI QR payment code"
+                                        className="w-full rounded-lg object-contain"
                                     />
                                 </div>
 
-                                <p className="mt-2 text-center text-[11px] text-gray-500">
+                                <p className="mt-2 text-center text-[11px] text-gray-800">
                                     Scan using your supported payment app.
                                 </p>
 
-                                <div className="mt-3 flex justify-center">
+                                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                                    {/* Download QR */}
                                     <a
-                                        href="/images/payment/qr-payment-2.png"
+                                        href="/storage/qr_code/bpiqr.jpg"
+                                        download="Court-Avenue-BPI-QR.jpg"
+                                        className="inline-flex items-center gap-2 rounded-lg bg-[#b91c1c] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#991b1b]"
+                                    >
+                                        <Download className="h-3.5 w-3.5" />
+                                        Download QR
+                                    </a>
+
+                                    {/* Open QR */}
+                                    <a
+                                        href="/storage/qr_code/bpiqr.jpg"
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-[#b91c1c] hover:text-[#b91c1c]"
                                     >
                                         <ExternalLink className="h-3.5 w-3.5" />
-                                        Open QR in New Tab
+                                        Open in New Tab
                                     </a>
                                 </div>
                             </section>
 
                             {/* Payment Reminder */}
-                            <div className="rounded-lg bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
-                                <strong>Important:</strong> Verify the recipient
-                                and payment amount before sending. After
-                                payment, upload a clear screenshot of your
-                                transaction as proof.
-                            </div>
+                            {/* <div className="rounded-lg bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
+                                    <strong>Important:</strong> Verify the
+                                    recipient and payment amount before sending.
+                                    After payment, upload a clear screenshot of
+                                    your transaction as proof.
+                                </div> */}
                         </div>
 
                         {/* Footer */}

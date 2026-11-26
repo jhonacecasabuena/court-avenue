@@ -36,11 +36,11 @@ export default function CourtsPreview({ courts }: CourtsPreviewProps) {
                 >
                     <div className="max-w-2xl">
                         <div className="flex items-center gap-3">
-                            <span className="h-px w-8 bg-[#b0002a]" />
+                            {/* <span className="h-px w-8 bg-[#b0002a]" /> */}
 
-                            <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#b0002a]">
+                            {/* <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#b0002a]">
                                 Our Courts
-                            </p>
+                            </p> */}
                         </div>
 
                         <h2 className="mt-4 text-4xl font-black tracking-tight text-neutral-900 sm:text-5xl">
@@ -226,7 +226,7 @@ export default function CourtsPreview({ courts }: CourtsPreviewProps) {
                                             </p>
 
                                             <p className="text-xs font-bold text-neutral-700">
-                                                2–{court.capacity} Players
+                                                2–{court.capacity}+ Players
                                             </p>
                                         </div>
                                     </div>
@@ -277,7 +277,7 @@ export default function CourtsPreview({ courts }: CourtsPreviewProps) {
                 </div>
 
                 {/* Bottom Information */}
-                <motion.div
+                {/* <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
@@ -320,7 +320,7 @@ export default function CourtsPreview({ courts }: CourtsPreviewProps) {
                         <Clock3 size={17} className="text-[#b0002a]" />
                         Open daily
                     </div>
-                </motion.div>
+                </motion.div> */}
             </div>
         </section>
     );

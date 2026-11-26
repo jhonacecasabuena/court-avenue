@@ -7,12 +7,10 @@ import Navbar from "@/components/court_avenue/Navbar";
 import Hero from "@/components/court_avenue/Hero";
 import Features from "@/components/court_avenue/Features";
 import CourtsPreview from "@/components/court_avenue/CourtsPreview";
-import Tournaments from "@/components/court_avenue/Tournaments";
-import About from "@/components/court_avenue/About";
-import CTA from "@/components/court_avenue/CTA";
 import Footer from "@/components/court_avenue/Footer";
 import ChatWidget from "@/components/booking_chat/ChatWidget";
 import type { Court, TimeSlot, BookedSlot } from "@/types";
+import How from "@/components/court_avenue/how_to_book";
 
 type Props = {
     courts: Court[];
@@ -62,17 +60,15 @@ export default function Index({ courts }: Props) {
                 >
                     <Hero />
 
-                    <Features />
-
                     <CourtsPreview courts={courts} />
 
                     {/* <OpenPlay /> */}
 
-                    <Tournaments />
+                    <How />
 
                     {/* <Membership /> */}
 
-                    <About />
+                    <Features />
 
                     {/* <CTA /> */}
                 </motion.main>

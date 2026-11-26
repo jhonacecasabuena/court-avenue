@@ -105,7 +105,7 @@ export default function Login({ status, canResetPassword }: Props) {
                         </div>
 
                         {/* Remember me */}
-                        <div className="flex items-center gap-3">
+                        {/* <div className="flex items-center gap-3">
                             <Checkbox
                                 id="remember"
                                 name="remember"
@@ -119,7 +119,7 @@ export default function Login({ status, canResetPassword }: Props) {
                             >
                                 Remember me
                             </Label>
-                        </div>
+                        </div> */}
 
                         {/* Login button */}
                         <Button
