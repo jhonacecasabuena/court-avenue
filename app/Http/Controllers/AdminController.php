@@ -26,7 +26,7 @@ class AdminController extends Controller
         $now = now('Asia/Manila');
         $today = $now->toDateString();
         $yesterday = $now->copy()->subDay()->toDateString();
-
+        $utcNow = now('UTC');
         /*
         |--------------------------------------------------------------------------
         | Delete expired unpaid bookings
@@ -37,7 +37,7 @@ class AdminController extends Controller
             ->where('status', 'pending')
             ->where('payment_status', 'pending')
             ->whereNotNull('expires_at')
-            ->where('expires_at', '<=', $now)
+            ->where('expires_at', '<=', $utcNow)
             ->delete();
 
         /*
@@ -119,17 +119,17 @@ class AdminController extends Controller
 
         $pendingBookings = Booking::query()
             ->where('status', 'pending')
-            ->where(function ($query) use ($now) {
+            ->where(function ($query) use ($utcNow) {
                 $query
                     // Proof submitted; awaiting admin confirmation.
                     ->where('payment_status', 'awaiting_confirmation')
 
                     // Payment is pending and the booking has not expired.
-                    ->orWhere(function ($query) use ($now) {
+                    ->orWhere(function ($query) use ($utcNow) {
                         $query->where('payment_status', 'pending')
-                            ->where(function ($query) use ($now) {
+                            ->where(function ($query) use ($utcNow) {
                                 $query->whereNull('expires_at')
-                                    ->orWhere('expires_at', '>', $now);
+                                    ->orWhere('expires_at', '>', $utcNow);
                             });
                     });
             })
