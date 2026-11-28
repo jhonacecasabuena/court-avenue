@@ -27,6 +27,7 @@ import {
     Search,
     Settings,
     Settings2,
+    Trash2,
     UserRound,
     X,
     XCircle,
@@ -261,7 +262,8 @@ export default function MyBookings({ bookings }: Props) {
     const [paymentProof, setPaymentProof] = useState<File | null>(null);
 
     const [bookingSearch, setBookingSearch] = useState("");
-    const [bookingFilter, setBookingFilter] = useState<BookingFilter>("all");
+    const [bookingFilter, setBookingFilter] =
+        useState<BookingFilter>("pending");
     const [viewedProofs, setViewedProofs] = useState<number[]>([]);
     const [isPaymentDetailsOpen, setIsPaymentDetailsOpen] = useState(false);
     const [isUploadingProof, setIsUploadingProof] = useState(false);
@@ -342,7 +344,7 @@ export default function MyBookings({ bookings }: Props) {
                             className="group flex shrink-0 items-center"
                         >
                             <img
-                                src="/logo.jpg"
+                                src="/logo.png"
                                 alt="Court Avenue"
                                 className="w-[90px] transition-opacity duration-200 group-hover:opacity-80 sm:w-[90px]"
                             />
@@ -360,10 +362,10 @@ export default function MyBookings({ bookings }: Props) {
                                         }
                                         aria-label="Open user menu"
                                         aria-expanded={menuOpen}
-                                        className="inline-flex items-center gap-2 rounded-full border border-black/20 bg-[#b91c1c] py-1.5 pl-2 pr-3 transition hover:bg-white[#b91c1g]"
+                                        className="inline-flex items-center gap-2 rounded-full border border-black/20 bg-[#b91c1c] py-1 pl-2.5 pr-3 transition hover:bg-white[#b91c1g]"
                                     >
                                         {/* Logged-in user's initials */}
-                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-[#b91c1c] shadow-sm">
+                                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-[#b91c1c] shadow-sm">
                                             {auth.user.name
                                                 ?.trim()
                                                 .split(/\s+/)
@@ -657,7 +659,7 @@ export default function MyBookings({ bookings }: Props) {
                                     : "Find My Bookings"}
                             </h2>
 
-                            <p className="mt-0.5 text-[10px] text-neutral-500 sm:mt-1 sm:text-xs">
+                            <p className="mt-0.5 hidden text-[10px] text-neutral-500 sm:mt-1 sm:block sm:text-xs">
                                 {isAdmin
                                     ? "Search and filter transactions by booking status."
                                     : "Search your reservations or filter them by booking status."}
@@ -669,11 +671,6 @@ export default function MyBookings({ bookings }: Props) {
                             {(
                                 [
                                     {
-                                        label: "All Bookings",
-                                        value: "all",
-                                        count: bookings.length,
-                                    },
-                                    {
                                         label: "Pending",
                                         value: "pending",
                                         count: pendingCount,
@@ -682,6 +679,11 @@ export default function MyBookings({ bookings }: Props) {
                                         label: "Confirmed",
                                         value: "confirmed",
                                         count: confirmedCount,
+                                    },
+                                    {
+                                        label: "All Bookings",
+                                        value: "all",
+                                        count: bookings.length,
                                     },
                                 ] as const
                             ).map((filter) => {
@@ -694,7 +696,7 @@ export default function MyBookings({ bookings }: Props) {
                                         onClick={() =>
                                             setBookingFilter(filter.value)
                                         }
-                                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[10px] font-bold transition sm:gap-2 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-xs ${
+                                        className={`tracking-wide inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10px] font-bold transition sm:gap-2 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-xs ${
                                             active
                                                 ? "border-[#b91c1c] bg-[#b91c1c] text-white shadow-sm"
                                                 : "border-neutral-200 bg-white text-neutral-600 hover:border-red-200 hover:bg-red-50 hover:text-[#b91c1c]"
@@ -703,10 +705,10 @@ export default function MyBookings({ bookings }: Props) {
                                         {filter.label}
 
                                         <span
-                                            className={`rounded-full px-1.5 py-0.5 text-[9px] sm:px-2 sm:text-[10px] tracking-wider ${
+                                            className={`rounded-full px-2 py-0.5 text-[10px] sm:px-2 sm:text-[10px] tracking-widest ${
                                                 active
-                                                    ? "bg-white/20 text-white"
-                                                    : "bg-neutral-100 text-neutral-600"
+                                                    ? "bg-white text-black"
+                                                    : "bg-neutral-100 text-neutral-900"
                                             }`}
                                         >
                                             {filter.count}
@@ -849,7 +851,7 @@ export default function MyBookings({ bookings }: Props) {
                                                             </p>
 
                                                             {/* Booking Date */}
-                                                            <div className="mt-3 flex font-bold items-center gap-1.5 text-[11px] text-neutral-700">
+                                                            <div className="mt-3 flex font-bold items-center gap-1.5 text-[10px] text-neutral-700">
                                                                 <span>
                                                                     Booked on{" "}
                                                                     {formatDateTime(
@@ -860,10 +862,16 @@ export default function MyBookings({ bookings }: Props) {
                                                             {/* Booked By */}
                                                             <div className=" flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                                                                 <span className="text-[10px] font-bold tracking-wider text-neutral-700">
-                                                                    Booked By
+                                                                    Booked By:
                                                                 </span>
 
-                                                                <span className="text-xs font-semibold text-neutral-800">
+                                                                <span
+                                                                    className={`tracking-wider font-semibold text-neutral-800 ${
+                                                                        isAdmin
+                                                                            ? "no-underline text-[10px]"
+                                                                            : " text-[11px]"
+                                                                    }`}
+                                                                >
                                                                     {booking
                                                                         .user
                                                                         ?.name ??
@@ -874,7 +882,7 @@ export default function MyBookings({ bookings }: Props) {
                                                                     ·
                                                                 </span>
 
-                                                                <span className="hidden sm:block break-all text-xs text-neutral-500">
+                                                                <span className=" break-all text-xs text-neutral-500">
                                                                     {booking
                                                                         .user
                                                                         ?.email ??
@@ -895,7 +903,7 @@ export default function MyBookings({ bookings }: Props) {
                                                                             Customer:
                                                                         </span>
 
-                                                                        <span className="break-words text-xs font-semibold text-neutral-800">
+                                                                        <span className="underline break-words text-xs font-semibold text-neutral-800">
                                                                             {
                                                                                 booking.customer_name
                                                                             }
@@ -961,7 +969,7 @@ export default function MyBookings({ bookings }: Props) {
                                                                             }
                                                                         </p>
 
-                                                                        <span className="relative -top-1 inline-flex h-6 items-center justify-center rounded-full bg-red-50 px-2 text-[9px] font-extrabold tabular-nums text-[#b91c1c] ring-1 ring-inset ring-red-100">
+                                                                        <span className="tracking-wider relative -top-1 inline-flex h-6 items-center justify-center rounded-full bg-red-50 px-2 text-[9px] font-extrabold tabular-nums text-[#b91c1c] ring-1 ring-inset ring-red-100">
                                                                             {formatCurrency(
                                                                                 item.price,
                                                                             )}
@@ -1069,7 +1077,7 @@ export default function MyBookings({ bookings }: Props) {
                                                                         `/storage/${booking.payment_proof}`,
                                                                     );
                                                                 }}
-                                                                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[11px] font-bold text-neutral-700 transition hover:border-[#b91c1c] hover:text-[#b91c1c] sm:w-auto"
+                                                                className="tracking-wider inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[11px] font-bold text-neutral-700 transition hover:border-[#b91c1c] hover:text-[#b91c1c] sm:w-auto"
                                                             >
                                                                 <Receipt
                                                                     size={14}
@@ -1169,6 +1177,45 @@ export default function MyBookings({ bookings }: Props) {
                                                             </div>
                                                         )}
 
+                                                    {isAdmin &&
+                                                        booking.status ===
+                                                            "confirmed" &&
+                                                        booking.payment_status ===
+                                                            "paid" &&
+                                                        booking.paid_at !=
+                                                            null && (
+                                                            <div className="col-span-2 flex w-full flex-col gap-2 sm:col-span-1 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        if (
+                                                                            !window.confirm(
+                                                                                `Are you sure to cancel this approved booking ${booking.booking_reference} ?`,
+                                                                            )
+                                                                        ) {
+                                                                            return;
+                                                                        }
+
+                                                                        router.delete(
+                                                                            `/booking/my-bookings/${booking.id}/cancel`,
+                                                                            {
+                                                                                preserveScroll: true,
+                                                                            },
+                                                                        );
+                                                                    }}
+                                                                    className="tracking-widest inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-[11px] font-bold text-[#b91c1c] transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-400 sm:w-auto"
+                                                                >
+                                                                    <Trash2
+                                                                        size={
+                                                                            14
+                                                                        }
+                                                                    />
+                                                                    Cancel this
+                                                                    Booking
+                                                                </button>
+                                                            </div>
+                                                        )}
+
                                                     {/* Admin Booking Actions */}
                                                     {isAdmin &&
                                                         booking.status ===
@@ -1210,7 +1257,7 @@ export default function MyBookings({ bookings }: Props) {
                                                                                 },
                                                                             );
                                                                         }}
-                                                                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-green-600 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 sm:w-auto"
+                                                                        className="tracking-widest inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-green-600 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 sm:w-auto"
                                                                     >
                                                                         <CheckCircle2
                                                                             size={
@@ -1252,9 +1299,9 @@ export default function MyBookings({ bookings }: Props) {
                                                                                 },
                                                                             );
                                                                         }}
-                                                                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-[11px] font-bold text-[#b91c1c] transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-400 sm:w-auto"
+                                                                        className="tracking-widest inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-[11px] font-bold text-[#b91c1c] transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-400 sm:w-auto"
                                                                     >
-                                                                        <XCircle
+                                                                        <Trash2
                                                                             size={
                                                                                 14
                                                                             }
@@ -1292,12 +1339,51 @@ export default function MyBookings({ bookings }: Props) {
                                                                     }}
                                                                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-[11px] font-bold text-[#b91c1c] transition hover:bg-red-50 sm:w-auto"
                                                                 >
-                                                                    <XCircle
+                                                                    <Trash2
                                                                         size={
                                                                             14
                                                                         }
                                                                     />
                                                                     Cancel
+                                                                    Booking
+                                                                </button>
+                                                            </div>
+                                                        )}
+
+                                                    {isAdmin &&
+                                                        booking.status ===
+                                                            "pending" &&
+                                                        booking.payment_status ===
+                                                            "pending" &&
+                                                        booking.paid_at ===
+                                                            null && (
+                                                            <div className="col-span-2 flex w-full flex-col gap-2 sm:col-span-1 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        if (
+                                                                            !window.confirm(
+                                                                                `Are you sure to cancel this booking ${booking.booking_reference} ?`,
+                                                                            )
+                                                                        ) {
+                                                                            return;
+                                                                        }
+
+                                                                        router.delete(
+                                                                            `/booking/my-bookings/${booking.id}/cancel`,
+                                                                            {
+                                                                                preserveScroll: true,
+                                                                            },
+                                                                        );
+                                                                    }}
+                                                                    className="tracking-widest inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-[11px] font-bold text-[#b91c1c] transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-400 sm:w-auto"
+                                                                >
+                                                                    <Trash2
+                                                                        size={
+                                                                            14
+                                                                        }
+                                                                    />
+                                                                    Cancel this
                                                                     Booking
                                                                 </button>
                                                             </div>

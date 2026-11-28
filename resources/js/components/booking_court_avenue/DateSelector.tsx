@@ -157,7 +157,7 @@ export default function DateSelector({ selectedDates, onToggleDate }: Props) {
                             showCalendar ? "Minimize calendar" : "Show calendar"
                         }
                     >
-                        <span>{showCalendar ? "Hide" : "Show"}</span>
+                        <span>{showCalendar ? "Hide Calendar" : "Show"}</span>
 
                         <ChevronDown
                             className={`h-3.5 w-3.5 transition-transform ${

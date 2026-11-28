@@ -1012,12 +1012,16 @@ class BookingController extends Controller
 
     public function cancel(Request $request, Booking $booking)
     {
+        $user = $request->user();
+
+        // Allow booking owner or admin
         abort_unless(
-            $booking->user_id === $request->user()->id,
+            $booking->user_id === $user->id || $user->hasRole('admin'),
             403
         );
 
-        if ($booking->status !== 'pending') {
+        // Regular users can only cancel pending bookings
+        if (!$user->hasRole('admin') && $booking->status !== 'pending') {
             return back()->with(
                 'error',
                 'Only pending bookings can be cancelled.'

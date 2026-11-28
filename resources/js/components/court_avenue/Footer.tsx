@@ -117,7 +117,7 @@ export default function Footer() {
                             </div>
 
                             <a
-                                href="tel:+639000000000"
+                                href="tel:+639666045680"
                                 className="flex min-w-0 items-start justify-center gap-3 transition-colors hover:text-white sm:justify-start"
                             >
                                 <Phone
@@ -125,7 +125,7 @@ export default function Footer() {
                                     className="mt-1 shrink-0 text-white/80"
                                 />
                                 <span className="min-w-0 break-words">
-                                    +63 900 000 0000
+                                    +639666045680
                                 </span>
                             </a>
 

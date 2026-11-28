@@ -101,7 +101,7 @@ export default function CourtSchedule({
                                 : `Show schedule for ${formattedDate}`
                         }
                     >
-                        <span>{showSchedule ? "Hide" : "Show "}</span>
+                        <span>{showSchedule ? "Hide Date" : "Show "}</span>
 
                         <ChevronDown
                             className={`h-4 w-4 transition-transform ${
