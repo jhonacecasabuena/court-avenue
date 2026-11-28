@@ -667,7 +667,7 @@ export default function MyBookings({ bookings }: Props) {
                         </div>
 
                         {/* Booking Status Filters */}
-                        <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                        <div className="flex flex-wrap gap-1 sm:gap-2">
                             {(
                                 [
                                     {
@@ -696,7 +696,7 @@ export default function MyBookings({ bookings }: Props) {
                                         onClick={() =>
                                             setBookingFilter(filter.value)
                                         }
-                                        className={`tracking-wide inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10px] font-bold transition sm:gap-2 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-xs ${
+                                        className={`tracking-wide inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold transition sm:gap-2 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-xs ${
                                             active
                                                 ? "border-[#b91c1c] bg-[#b91c1c] text-white shadow-sm"
                                                 : "border-neutral-200 bg-white text-neutral-600 hover:border-red-200 hover:bg-red-50 hover:text-[#b91c1c]"
