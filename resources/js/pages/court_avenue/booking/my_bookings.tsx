@@ -98,7 +98,7 @@ type Props = {
     bookings: Booking[];
 };
 
-type BookingFilter = "all" | "pending" | "confirmed";
+type BookingFilter = "all" | "pending" | "confirmed" | "upcoming";
 
 const formatDate = (date: string | null | undefined) => {
     if (!date) return "—";
@@ -240,6 +240,31 @@ const getPaymentStatus = (booking: Booking) => {
     };
 };
 
+const isFutureDateBooking = (booking: Booking) => {
+    if (booking.status !== "confirmed") return false;
+
+    const today = new Date().toLocaleDateString("en-CA");
+
+    return booking.items?.some((item) => item.booking_date > today);
+};
+
+const isUpcomingBooking = (booking: Booking) => {
+    if (booking.status !== "confirmed") return false;
+
+    const now = new Date();
+
+    return booking.items?.some((item) => {
+        const bookingDateTime = new Date(
+            `${item.booking_date}T${item.time_slot.start_time}`,
+        );
+
+        return (
+            !Number.isNaN(bookingDateTime.getTime()) && bookingDateTime > now
+        );
+    });
+};
+//
+
 //admin
 
 export default function MyBookings({ bookings }: Props) {
@@ -302,9 +327,29 @@ export default function MyBookings({ bookings }: Props) {
 
     const filteredBookings = bookings.filter((booking) => {
         // Filter by booking status for both admin and user.
-        if (bookingFilter !== "all" && booking.status !== bookingFilter) {
+        // if (bookingFilter !== "all" && booking.status !== bookingFilter) {
+        //     return false;
+        // }
+
+        if (bookingFilter === "confirmed") {
+            if (!isUpcomingBooking(booking)) return false;
+        } else if (bookingFilter === "upcoming") {
+            if (!isFutureDateBooking(booking)) return false;
+        } else if (
+            bookingFilter !== "all" &&
+            booking.status !== bookingFilter
+        ) {
             return false;
         }
+
+        // if (bookingFilter === "upcoming") {
+        //     if (!isUpcomingBooking(booking)) return false;
+        // } else if (
+        //     bookingFilter !== "all" &&
+        //     booking.status !== bookingFilter
+        // ) {
+        //     return false;
+        // }
 
         // Search bookings for both admin and user.
         if (!bookingSearch.trim()) {
@@ -331,6 +376,14 @@ export default function MyBookings({ bookings }: Props) {
     const confirmedCount = bookings.filter(
         (booking) => booking.status === "confirmed",
     ).length;
+
+    const upcomingCount = bookings.filter((booking) =>
+        isFutureDateBooking(booking),
+    ).length;
+
+    // const upcomingCount = bookings.filter((booking) =>
+    //     isUpcomingBooking(booking),
+    // ).length;
 
     return (
         <>
@@ -678,10 +731,15 @@ export default function MyBookings({ bookings }: Props) {
                                         value: "pending",
                                         count: pendingCount,
                                     },
+                                    // {
+                                    //     label: "Confirmed",
+                                    //     value: "confirmed",
+                                    //     count: confirmedCount,
+                                    // },
                                     {
-                                        label: "Confirmed",
-                                        value: "confirmed",
-                                        count: confirmedCount,
+                                        label: "Upcoming",
+                                        value: "upcoming",
+                                        count: upcomingCount,
                                     },
                                     {
                                         label: "All Bookings",
