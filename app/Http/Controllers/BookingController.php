@@ -451,7 +451,7 @@ class BookingController extends Controller
                 |
                 | The selected slots are now temporarily reserved.
                 |
-                | Payment must be completed within 10 minutes.
+                | Payment must be completed within 15 minutes.
                 |
                 */
 
@@ -487,12 +487,12 @@ class BookingController extends Controller
 
                     /*
                     |--------------------------------------------------------------------------
-                    | 10-minute payment window
+                    | 15-minute payment window
                     |--------------------------------------------------------------------------
                     */
 
                     'expires_at' =>
-                        now()->addMinutes(10),
+                        now()->addMinutes(15),
                 ]);
 
                 /*
@@ -614,7 +614,7 @@ class BookingController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | Check 10-minute expiration
+        | Check 15-minute expiration
         |--------------------------------------------------------------------------
         */
 
@@ -801,7 +801,7 @@ class BookingController extends Controller
 
             Inertia::flash('toast', [
                 'type' => 'error',
-                'message' => 'Your 10-minute payment window has expired. Please select your court and time again.',
+                'message' => 'Your 15-minute payment window has expired. Please select your court and time again.',
             ]);
 
             return redirect()->route('booking.index');
@@ -966,16 +966,23 @@ class BookingController extends Controller
     {
         /*
         |--------------------------------------------------------------------------
-        | Expire pending bookings whose 10-minute payment window has passed
+        | Expire pending bookings whose 15-minute payment window has passed
         |--------------------------------------------------------------------------
         */
+
+        $now = now('Asia/Manila');
+        $today = $now->toDateString();
+        $yesterday = $now->copy()->subDay()->toDateString();
+        $utcNow = now('UTC');
+
+        
 
         Booking::query()
             ->where('user_id', auth()->id())
             ->where('status', 'pending')
             ->where('payment_status', 'pending')
             ->whereNotNull('expires_at')
-            ->where('expires_at', '<=', now())
+            ->where('expires_at', '<=', $utcNow)
             ->delete();
           
 

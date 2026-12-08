@@ -31,7 +31,9 @@ import {
     UserRound,
     X,
     XCircle,
+    MoreHorizontal,
 } from "lucide-react";
+
 import { toast } from "sonner";
 
 type AuthUser = {
@@ -284,6 +286,11 @@ export default function MyBookings({ bookings }: Props) {
     const [selectedBooking, setSelectedBooking] = useState<Booking | null>(
         null,
     );
+    const [showCancelModal, setShowCancelModal] = useState(false);
+    const [selectedBookingForDelete, setSelectedBookingForDelete] = useState<
+        number | null
+    >(null);
+
     const [paymentProof, setPaymentProof] = useState<File | null>(null);
 
     const [bookingSearch, setBookingSearch] = useState("");
@@ -295,6 +302,7 @@ export default function MyBookings({ bookings }: Props) {
     const [selectedQR, setSelectedQR] = useState<"gcash" | "gotyme" | "bpi">(
         "gcash",
     );
+    const [currentTime, setCurrentTime] = useState(Date.now());
 
     useEffect(() => {
         const interval = setInterval(() => {
@@ -361,11 +369,19 @@ export default function MyBookings({ bookings }: Props) {
         return (
             booking.booking_reference?.toLowerCase().includes(search) ||
             booking.user?.name?.toLowerCase().includes(search) ||
-            booking.user?.name?.toLowerCase().includes(search) ||
             booking.customer_name?.toLowerCase().includes(search) ||
             booking.items?.some((item) =>
                 item.court?.name?.toLowerCase().includes(search),
-            )
+            ) ||
+            (booking.created_at &&
+                new Date(booking.created_at)
+                    .toLocaleDateString("en-PH", {
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                    })
+                    .toLowerCase()
+                    .includes(search))
         );
     });
 
@@ -385,6 +401,13 @@ export default function MyBookings({ bookings }: Props) {
     //     isUpcomingBooking(booking),
     // ).length;
 
+    useEffect(() => {
+        const interval = window.setInterval(() => {
+            setCurrentTime(Date.now());
+        }, 1000);
+
+        return () => window.clearInterval(interval);
+    }, []);
     return (
         <>
             <Head title="My Bookings" />
@@ -862,6 +885,70 @@ export default function MyBookings({ bookings }: Props) {
                                         getPaymentStatus(booking);
                                     const PaymentStatusIcon =
                                         paymentStatus.icon;
+
+                                    const expiresAt = booking.expires_at
+                                        ? new Date(booking.expires_at).getTime()
+                                        : null;
+
+                                    const showCountdown =
+                                        booking.status === "pending" &&
+                                        booking.payment_status === "pending" &&
+                                        expiresAt !== null &&
+                                        Number.isFinite(expiresAt);
+
+                                    const remainingSeconds = showCountdown
+                                        ? Math.max(
+                                              0,
+                                              Math.floor(
+                                                  (expiresAt - currentTime) /
+                                                      1000,
+                                              ),
+                                          )
+                                        : 0;
+
+                                    const isExpired =
+                                        showCountdown && remainingSeconds <= 0;
+
+                                    const minutes = Math.floor(
+                                        remainingSeconds / 60,
+                                    );
+                                    const seconds = remainingSeconds % 60;
+
+                                    const countdownLabel = isExpired
+                                        ? "Expired"
+                                        : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")} left`;
+
+                                    const countdownClass = isExpired
+                                        ? "bg-red-100 text-red-700"
+                                        : remainingSeconds <= 60
+                                          ? "bg-red-50 text-red-600"
+                                          : "bg-yellow-50 text-yellow-700";
+
+                                    const now = new Date();
+
+                                    const isPastBooking =
+                                        (booking.items?.length ?? 0) > 0 &&
+                                        booking.items.every((item) => {
+                                            if (
+                                                !item.time_slot?.end_time ||
+                                                !item.booking_date
+                                            ) {
+                                                return false;
+                                            }
+
+                                            const bookingDate =
+                                                item.booking_date.slice(0, 10);
+
+                                            const endDateTime = new Date(
+                                                `${bookingDate}T${item.time_slot.end_time}+08:00`,
+                                            );
+
+                                            return (
+                                                endDateTime.getTime() <
+                                                now.getTime()
+                                            );
+                                        });
+
                                     return (
                                         <div
                                             key={booking.id}
@@ -905,11 +992,25 @@ export default function MyBookings({ bookings }: Props) {
                                                                 </button>
                                                             </div>
 
-                                                            <p className="mt-1 break-all text-sm font-extrabold tracking-wide text-[#b91c1c]">
-                                                                {
-                                                                    booking.booking_reference
-                                                                }
-                                                            </p>
+                                                            <div className="mt-1 flex flex-wrap items-center gap-2">
+                                                                <p className="break-all text-sm font-extrabold tracking-wide text-[#b91c1c]">
+                                                                    {
+                                                                        booking.booking_reference
+                                                                    }
+                                                                </p>
+
+                                                                {/* Desktop countdown */}
+                                                                {showCountdown && (
+                                                                    <div
+                                                                        className={`hidden sm:inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold tracking-widest tabular-nums ${countdownClass}`}
+                                                                    >
+                                                                        <Clock className="h-3 w-3" />
+                                                                        {
+                                                                            countdownLabel
+                                                                        }
+                                                                    </div>
+                                                                )}
+                                                            </div>
 
                                                             {/* Booking Date */}
                                                             <div className="mt-3 flex font-bold items-center gap-1.5 text-[10px] text-neutral-700">
@@ -920,6 +1021,7 @@ export default function MyBookings({ bookings }: Props) {
                                                                     )}
                                                                 </span>
                                                             </div>
+
                                                             {/* Booked By */}
                                                             <div className=" flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                                                                 <span className="text-[10px] font-bold tracking-wider text-neutral-700">
@@ -950,6 +1052,18 @@ export default function MyBookings({ bookings }: Props) {
                                                                         "Email unavailable"}
                                                                 </span>
                                                             </div>
+
+                                                            {/* Mobile countdown */}
+                                                            {showCountdown && (
+                                                                <div
+                                                                    className={`mt-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold tracking-widest tabular-nums sm:hidden ${countdownClass}`}
+                                                                >
+                                                                    <Clock className="h-3 w-3" />
+                                                                    {
+                                                                        countdownLabel
+                                                                    }
+                                                                </div>
+                                                            )}
 
                                                             {/* Walk-in Customer — only for confirmed, paid bookings without payment proof */}
                                                             {booking.status ===
@@ -1243,37 +1357,53 @@ export default function MyBookings({ bookings }: Props) {
                                                             "confirmed" &&
                                                         booking.payment_status ===
                                                             "paid" &&
-                                                        booking.paid_at !=
+                                                        booking.paid_at !==
                                                             null && (
-                                                            <div className="col-span-2 flex w-full flex-col gap-2 sm:col-span-1 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => {
-                                                                        if (
-                                                                            !window.confirm(
-                                                                                `Are you sure to cancel this approved booking ${booking.booking_reference} ?`,
-                                                                            )
-                                                                        ) {
-                                                                            return;
-                                                                        }
+                                                            <div className="col-span-2 flex w-full items-center sm:col-span-1 sm:w-auto">
+                                                                {isPastBooking ? (
+                                                                    <span className="tracking-wider inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 shadow-sm">
+                                                                        <span className="flex size-5 items-center justify-center rounded-full bg-emerald-100">
+                                                                            <CheckCircle2
+                                                                                size={
+                                                                                    13
+                                                                                }
+                                                                                className="text-emerald-600"
+                                                                            />
+                                                                        </span>
+                                                                        Game
+                                                                        Played
+                                                                    </span>
+                                                                ) : (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => {
+                                                                            if (
+                                                                                !window.confirm(
+                                                                                    `Are you sure to cancel this approved booking ${booking.booking_reference}?`,
+                                                                                )
+                                                                            ) {
+                                                                                return;
+                                                                            }
 
-                                                                        router.delete(
-                                                                            `/booking/my-bookings/${booking.id}/cancel`,
-                                                                            {
-                                                                                preserveScroll: true,
-                                                                            },
-                                                                        );
-                                                                    }}
-                                                                    className="tracking-widest inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-[11px] font-bold text-[#b91c1c] transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-400 sm:w-auto"
-                                                                >
-                                                                    <Trash2
-                                                                        size={
-                                                                            14
-                                                                        }
-                                                                    />
-                                                                    Cancel this
-                                                                    Booking
-                                                                </button>
+                                                                            router.delete(
+                                                                                `/booking/my-bookings/${booking.id}/cancel`,
+                                                                                {
+                                                                                    preserveScroll: true,
+                                                                                },
+                                                                            );
+                                                                        }}
+                                                                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-[11px] font-bold tracking-widest text-[#b91c1c] transition hover:bg-red-50 disabled:cursor-not-allowed sm:w-auto"
+                                                                    >
+                                                                        <Trash2
+                                                                            size={
+                                                                                14
+                                                                            }
+                                                                        />
+                                                                        Cancel
+                                                                        this
+                                                                        Booking
+                                                                    </button>
+                                                                )}
                                                             </div>
                                                         )}
 
@@ -1419,12 +1549,27 @@ export default function MyBookings({ bookings }: Props) {
                                                         booking.paid_at ===
                                                             null && (
                                                             <div className="col-span-2 flex w-full flex-col gap-2 sm:col-span-1 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+                                                                {/* Payment Upload Status */}
+                                                                <div className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700">
+                                                                    <Clock className="h-4 w-4 shrink-0" />
+                                                                    <span>
+                                                                        Customer
+                                                                        is
+                                                                        preparing
+                                                                        to
+                                                                        upload
+                                                                        payment
+                                                                        proof.
+                                                                    </span>
+                                                                </div>
+
+                                                                {/* Cancel Booking Button */}
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => {
                                                                         if (
                                                                             !window.confirm(
-                                                                                `Are you sure to cancel this booking ${booking.booking_reference} ?`,
+                                                                                `Are you sure you want to cancel booking ${booking.booking_reference}?`,
                                                                             )
                                                                         ) {
                                                                             return;
@@ -1437,7 +1582,7 @@ export default function MyBookings({ bookings }: Props) {
                                                                             },
                                                                         );
                                                                     }}
-                                                                    className="tracking-widest inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-[11px] font-bold text-[#b91c1c] transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-400 sm:w-auto"
+                                                                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-[11px] font-bold tracking-widest text-[#b91c1c] transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-400 sm:w-auto"
                                                                 >
                                                                     <Trash2
                                                                         size={
@@ -1453,6 +1598,7 @@ export default function MyBookings({ bookings }: Props) {
                                                     {/* Pending Payment Notice / User Upload */}
                                                     {booking.status ===
                                                         "pending" &&
+                                                        !isAdmin &&
                                                         !booking.payment_proof && (
                                                             <div className="col-span-2 flex flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3 sm:flex-1">
                                                                 {/* Payment Status */}
@@ -1545,15 +1691,43 @@ export default function MyBookings({ bookings }: Props) {
                                                         booking.payment_proof &&
                                                         booking.payment_status ===
                                                             "awaiting_confirmation" && (
-                                                            <div className="col-span-2 flex items-center gap-2 text-[10px] font-medium text-blue-700 sm:col-span-1">
-                                                                <Clock3
-                                                                    size={13}
-                                                                />
-                                                                Awaiting
-                                                                verification
+                                                            <div className="tracking-wider col-span-2 flex flex-col gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2.5 text-[10px] text-amber-800 sm:col-span-1">
+                                                                <div className="flex items-center gap-2 font-semibold">
+                                                                    <Clock3
+                                                                        size={
+                                                                            13
+                                                                        }
+                                                                        className="shrink-0 text-amber-600"
+                                                                    />
+                                                                    Booking
+                                                                    Under
+                                                                    Verification
+                                                                </div>
+
+                                                                <p className="leading-relaxed text-amber-700">
+                                                                    Your payment
+                                                                    proof has
+                                                                    been
+                                                                    submitted
+                                                                    successfully.
+                                                                    Your booking
+                                                                    is now
+                                                                    undergoing
+                                                                    verification
+                                                                    by our admin
+                                                                    team. Please
+                                                                    allow some
+                                                                    time for the
+                                                                    review
+                                                                    process. You
+                                                                    will be
+                                                                    notified
+                                                                    once your
+                                                                    booking is
+                                                                    confirmed.
+                                                                </p>
                                                             </div>
                                                         )}
-
                                                     {/* Cancel / Reject Booking */}
                                                 </div>
                                             </div>

@@ -1,4 +1,5 @@
 import { Head, usePage, router } from "@inertiajs/react";
+import { useState } from "react";
 import {
     CalendarDays,
     Clock3,
@@ -31,6 +32,10 @@ type ChatPageProps = {
         previousMonth: string;
         nextMonth: string;
         canGoNext: boolean;
+        dailyAmount: number;
+        date: string;
+        startDate: string;
+        endDate: string;
     };
     activeMembers: number;
     revenueHistory: {
@@ -81,7 +86,7 @@ export default function Dashboard() {
 
     const activeMembers = Number(rawActiveMembers ?? 0);
     const revenueHistory = rawRevenueHistory ?? [];
-
+    const [showDailyRevenue, setShowDailyRevenue] = useState(false);
     const bookingStats = {
         total: Number(rawBookingStats?.total ?? 0),
         pending: Number(rawBookingStats?.pending ?? 0),
@@ -96,6 +101,10 @@ export default function Dashboard() {
         previousMonth: rawRevenueStats?.previousMonth ?? "",
         nextMonth: rawRevenueStats?.nextMonth ?? "",
         canGoNext: rawRevenueStats?.canGoNext ?? false,
+        dailyAmount: Number(rawRevenueStats?.dailyAmount ?? 0),
+        date: rawRevenueStats?.date ?? "",
+        startDate: rawRevenueStats?.startDate ?? "",
+        endDate: rawRevenueStats?.endDate ?? "",
     };
 
     const hour = new Date().getHours();
@@ -156,6 +165,24 @@ export default function Dashboard() {
         router.get(
             window.location.pathname,
             { revenue_month: month },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
+    };
+
+    const changeRevenueDate = (startDate: string, endDate: string) => {
+        if (!startDate || !endDate) return;
+
+        router.get(
+            window.location.pathname,
+            {
+                revenue_month: revenueStats.month,
+                revenue_start_date: startDate,
+                revenue_end_date: endDate,
+            },
             {
                 preserveState: true,
                 preserveScroll: true,
@@ -243,7 +270,11 @@ export default function Dashboard() {
                                 : isTodayBookings
                                   ? bookingStats.today.toLocaleString()
                                   : isTotalRevenue
-                                    ? formatCurrency(revenueStats.amount)
+                                    ? formatCurrency(
+                                          showDailyRevenue
+                                              ? revenueStats.dailyAmount
+                                              : revenueStats.amount,
+                                      )
                                     : isActiveMembers
                                       ? activeMembers.toLocaleString()
                                       : stat.value;
@@ -311,45 +342,235 @@ export default function Dashboard() {
 
                                     {/* Revenue month selector */}
                                     {isTotalRevenue ? (
-                                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-gray-100 pt-2">
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    changeRevenueMonth(
-                                                        revenueStats.previousMonth,
-                                                    )
-                                                }
-                                                disabled={
-                                                    !revenueStats.previousMonth
-                                                }
-                                                aria-label="View previous month's revenue"
-                                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-gray-500 transition hover:bg-red-50 hover:text-[#b91c1c] disabled:cursor-not-allowed disabled:opacity-30"
-                                            >
-                                                <ChevronLeft className="h-4 w-4" />
-                                            </button>
+                                        <>
+                                            {/* Date Range Sales Filter */}
+                                            <div className="mt-3 space-y-2 border-t border-gray-100 pt-2.5">
+                                                {/* Date Range Sales Toggle */}
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setShowDailyRevenue(
+                                                            !showDailyRevenue,
+                                                        )
+                                                    }
+                                                    className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-semibold transition ${
+                                                        showDailyRevenue
+                                                            ? "bg-red-50 text-[#b91c1c]"
+                                                            : "bg-gray-100 text-gray-600 hover:bg-red-50 hover:text-[#b91c1c]"
+                                                    }`}
+                                                >
+                                                    <CalendarDays className="h-3.5 w-3.5" />
+                                                    {showDailyRevenue
+                                                        ? "Click to Hide Date Range Sales"
+                                                        : "Click to View Sales by Date"}
+                                                </button>
 
-                                            <span className="min-w-0 truncate text-center text-[11px] font-medium text-gray-600 sm:text-xs">
-                                                {formatRevenueMonth(
-                                                    revenueStats.month,
+                                                {showDailyRevenue && (
+                                                    <div className="space-y-3 rounded-xl border border-gray-100 bg-gray-50 p-3">
+                                                        {/* Start Date */}
+                                                        <div className="min-w-0">
+                                                            <label className="mb-1.5 block text-[11px] font-semibold text-gray-600">
+                                                                Start Date
+                                                            </label>
+
+                                                            <div className="relative">
+                                                                <input
+                                                                    id="revenue-start-date"
+                                                                    type="date"
+                                                                    value={
+                                                                        revenueStats.startDate
+                                                                    }
+                                                                    // max={
+                                                                    //     revenueStats.endDate
+                                                                    // }
+                                                                    onChange={(
+                                                                        e,
+                                                                    ) => {
+                                                                        const start =
+                                                                            e
+                                                                                .target
+                                                                                .value;
+                                                                        if (
+                                                                            !start
+                                                                        )
+                                                                            return;
+
+                                                                        changeRevenueDate(
+                                                                            start,
+                                                                            start >
+                                                                                revenueStats.endDate
+                                                                                ? start
+                                                                                : revenueStats.endDate,
+                                                                        );
+                                                                    }}
+                                                                    className="h-9 w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-3 pr-10 text-xs font-medium text-gray-700 outline-none focus:border-[#b91c1c] focus:ring-2 focus:ring-red-100"
+                                                                />
+
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        const input =
+                                                                            document.getElementById(
+                                                                                "revenue-start-date",
+                                                                            ) as HTMLInputElement | null;
+
+                                                                        input?.showPicker?.();
+                                                                    }}
+                                                                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#b91c1c] hover:bg-red-50"
+                                                                    aria-label="Open start date calendar"
+                                                                >
+                                                                    <CalendarDays className="h-4 w-4" />
+                                                                </button>
+                                                            </div>
+                                                        </div>
+
+                                                        {/* End Date */}
+                                                        <div className="min-w-0">
+                                                            <label className="mb-1.5 block text-[11px] font-semibold text-gray-600">
+                                                                End Date
+                                                            </label>
+
+                                                            <div className="relative">
+                                                                <input
+                                                                    id="revenue-end-date"
+                                                                    type="date"
+                                                                    value={
+                                                                        revenueStats.endDate
+                                                                    }
+                                                                    min={
+                                                                        revenueStats.startDate
+                                                                    }
+                                                                    // max={new Date().toLocaleDateString(
+                                                                    //     "en-CA",
+                                                                    // )}
+                                                                    onChange={(
+                                                                        e,
+                                                                    ) => {
+                                                                        const end =
+                                                                            e
+                                                                                .target
+                                                                                .value;
+                                                                        if (
+                                                                            !end
+                                                                        )
+                                                                            return;
+
+                                                                        changeRevenueDate(
+                                                                            revenueStats.startDate,
+                                                                            end,
+                                                                        );
+                                                                    }}
+                                                                    className="h-9 w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-3 pr-10 text-xs font-medium text-gray-700 outline-none focus:border-[#b91c1c] focus:ring-2 focus:ring-red-100"
+                                                                />
+
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        const input =
+                                                                            document.getElementById(
+                                                                                "revenue-end-date",
+                                                                            ) as HTMLInputElement | null;
+
+                                                                        input?.showPicker?.();
+                                                                    }}
+                                                                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#b91c1c] hover:bg-red-50"
+                                                                    aria-label="Open end date calendar"
+                                                                >
+                                                                    <CalendarDays className="h-4 w-4" />
+                                                                </button>
+                                                            </div>
+                                                        </div>
+
+                                                        {/* Selected Date Range */}
+                                                        <div className="rounded-lg border border-red-100 bg-white p-2.5">
+                                                            <div className="flex items-center gap-2 text-[#b91c1c]">
+                                                                <CalendarDays className="h-3.5 w-3.5" />
+
+                                                                <span className="text-[10px] font-bold uppercase tracking-wide">
+                                                                    Sales Period
+                                                                </span>
+                                                            </div>
+
+                                                            <p className="mt-1.5 text-center text-xs font-semibold text-gray-800">
+                                                                {new Date(
+                                                                    `${revenueStats.startDate}T00:00:00`,
+                                                                ).toLocaleDateString(
+                                                                    "en-PH",
+                                                                    {
+                                                                        month: "short",
+                                                                        day: "numeric",
+                                                                        year: "numeric",
+                                                                    },
+                                                                )}
+
+                                                                <span className="mx-2 text-gray-400">
+                                                                    →
+                                                                </span>
+
+                                                                {new Date(
+                                                                    `${revenueStats.endDate}T00:00:00`,
+                                                                ).toLocaleDateString(
+                                                                    "en-PH",
+                                                                    {
+                                                                        month: "short",
+                                                                        day: "numeric",
+                                                                        year: "numeric",
+                                                                    },
+                                                                )}
+                                                            </p>
+
+                                                            <p className="mt-1 text-center text-[10px] text-gray-500">
+                                                                Total paid and
+                                                                confirmed sales
+                                                            </p>
+                                                        </div>
+                                                    </div>
                                                 )}
-                                            </span>
 
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    changeRevenueMonth(
-                                                        revenueStats.nextMonth,
-                                                    )
-                                                }
-                                                disabled={
-                                                    !revenueStats.canGoNext
-                                                }
-                                                aria-label="View next month's revenue"
-                                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-gray-600 transition hover:bg-red-50 hover:text-[#b91c1c] disabled:cursor-not-allowed disabled:opacity-30"
-                                            >
-                                                <ChevronRight className="h-4 w-4" />
-                                            </button>
-                                        </div>
+                                                {/* Monthly Revenue Navigation */}
+                                                {!showDailyRevenue && (
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                changeRevenueMonth(
+                                                                    revenueStats.previousMonth,
+                                                                )
+                                                            }
+                                                            disabled={
+                                                                !revenueStats.previousMonth
+                                                            }
+                                                            aria-label="View previous month's revenue"
+                                                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-gray-500 transition hover:bg-red-50 hover:text-[#b91c1c] disabled:cursor-not-allowed disabled:opacity-30"
+                                                        >
+                                                            <ChevronLeft className="h-4 w-4" />
+                                                        </button>
+
+                                                        <span className="min-w-0 truncate text-center text-[11px] font-medium text-gray-600 sm:text-xs">
+                                                            {formatRevenueMonth(
+                                                                revenueStats.month,
+                                                            )}
+                                                        </span>
+
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                changeRevenueMonth(
+                                                                    revenueStats.nextMonth,
+                                                                )
+                                                            }
+                                                            disabled={
+                                                                !revenueStats.canGoNext
+                                                            }
+                                                            aria-label="View next month's revenue"
+                                                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-gray-600 transition hover:bg-red-50 hover:text-[#b91c1c] disabled:cursor-not-allowed disabled:opacity-30"
+                                                        >
+                                                            <ChevronRight className="h-4 w-4" />
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </>
                                     ) : isTotalBookings ? (
                                         /* Booking breakdown */
                                         <div className="mt-3 space-y-2 border-t border-gray-100 pt-2.5">

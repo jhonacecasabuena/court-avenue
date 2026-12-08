@@ -197,6 +197,66 @@ class AdminController extends Controller
         //     ->distinct()
         //     ->count('booking_id');
 
+
+        /*
+        |--------------------------------------------------------------------------
+        | Revenue date range
+        |--------------------------------------------------------------------------
+        */
+
+        $revenueStartDate = $request->query(
+            'revenue_start_date',
+            $now->toDateString()
+        );
+
+        $revenueEndDate = $request->query(
+            'revenue_end_date',
+            $now->toDateString()
+        );
+
+        // Validate start date.
+        try {
+            $startDate = \Carbon\Carbon::createFromFormat(
+                '!Y-m-d',
+                $revenueStartDate,
+                'Asia/Manila'
+            );
+
+            if ($startDate->format('Y-m-d') !== $revenueStartDate) {
+                $startDate = $now->copy()->startOfDay();
+            }
+        } catch (\Throwable $e) {
+            $startDate = $now->copy()->startOfDay();
+        }
+
+        // Validate end date.
+        try {
+            $endDate = \Carbon\Carbon::createFromFormat(
+                '!Y-m-d',
+                $revenueEndDate,
+                'Asia/Manila'
+            );
+
+            if (
+                $endDate->format('Y-m-d') !== $revenueEndDate ||
+                $endDate->lt($startDate)
+            ) {
+                $endDate = $startDate->copy();
+            }
+        } catch (\Throwable $e) {
+            $endDate = $startDate->copy();
+        }
+
+        $revenueStartDate = $startDate->toDateString();
+        $revenueEndDate = $endDate->toDateString();
+
+        $rangeRevenue = (float) Booking::query()
+            ->where('status', 'confirmed')
+            ->where('payment_status', 'paid')
+            ->whereNotNull('paid_at')
+            ->where('paid_at', '>=', $startDate)
+            ->where('paid_at', '<', $endDate->copy()->addDay())
+            ->sum('total');
         
         /*
         |--------------------------------------------------------------------------
@@ -350,6 +410,11 @@ class AdminController extends Controller
                     'previousMonth' => $previousRevenueMonth,
                     'nextMonth' => $nextRevenueMonth,
                     'canGoNext' => $revenueMonth < $now->format('Y-m'),
+                      // Date range revenue
+                    'dailyAmount' => $rangeRevenue,
+                    'date' => $revenueStartDate,
+                    'startDate' => $revenueStartDate,
+                    'endDate' => $revenueEndDate,
                 ],
                  'revenueHistory' => $revenueHistory,
             ]

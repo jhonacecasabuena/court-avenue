@@ -19,6 +19,7 @@ import {
     ChevronDown,
     LogOut,
     Download,
+    Info,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -52,6 +53,7 @@ type Booking = {
     total: number;
     booking_reference: string;
     created_at: string;
+    expires_at: string;
 };
 
 type Props = {
@@ -181,6 +183,40 @@ export default function Checkout({ booking }: Props) {
     const canSubmit = isAdmin
         ? walkInName.trim().length > 0
         : paymentProof !== null;
+
+    const [timeLeft, setTimeLeft] = useState(() =>
+        Math.max(
+            0,
+            Math.floor(
+                (new Date(booking.expires_at).getTime() - Date.now()) / 1000,
+            ),
+        ),
+    );
+
+    useEffect(() => {
+        const updateCountdown = () => {
+            const remaining = Math.max(
+                0,
+                Math.floor(
+                    (new Date(booking.expires_at).getTime() - Date.now()) /
+                        1000,
+                ),
+            );
+
+            setTimeLeft(remaining);
+        };
+
+        updateCountdown();
+
+        const interval = window.setInterval(updateCountdown, 1000);
+
+        return () => window.clearInterval(interval);
+    }, [booking.expires_at]);
+
+    const minutes = Math.floor(timeLeft / 60);
+    const seconds = timeLeft % 60;
+
+    const isExpired = timeLeft <= 0;
 
     return (
         <>
@@ -453,7 +489,7 @@ export default function Checkout({ booking }: Props) {
 
                         <div className="mt-0 sm:mt-2 flex items-center justify-center sm:justify-start">
                             <div className="rounded-md bg-yellow-50 px-3 py-1.5 text-center text-[11px] font-semibold text-yellow-700 sm:text-left">
-                                Please complete payment within 10 minutes.
+                                Please complete payment within 15 minutes.
                                 <span className="font-bold">
                                     {" "}
                                     Unpaid bookings will be automatically
@@ -475,22 +511,36 @@ export default function Checkout({ booking }: Props) {
                                                 <CalendarDays className="h-3 w-3" />
                                             </div>
 
-                                            <div className="min-w-0">
+                                            <div className="min-w-0 flex-1">
+                                                {/* Countdown */}
+
+                                                {/* Booking Reference */}
                                                 <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-gray-700">
                                                     Booking Reference
                                                 </p>
 
-                                                <h3
-                                                    onClick={() =>
-                                                        navigator.clipboard.writeText(
-                                                            booking.booking_reference,
-                                                        )
-                                                    }
-                                                    title="Click to copy booking reference"
-                                                    className="mt-1 cursor-pointer break-all text-[14px] sm:text-[16px] font-extrabold tracking-wider text-[#b91c1c] transition hover:text-red-800 hover:underline"
-                                                >
-                                                    {booking.booking_reference}
-                                                </h3>
+                                                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                                                    <h3
+                                                        onClick={() =>
+                                                            navigator.clipboard.writeText(
+                                                                booking.booking_reference,
+                                                            )
+                                                        }
+                                                        title="Click to copy booking reference"
+                                                        className="cursor-pointer break-all text-[14px] font-extrabold tracking-wider text-[#b91c1c] transition hover:text-red-800 hover:underline sm:text-[16px]"
+                                                    >
+                                                        {
+                                                            booking.booking_reference
+                                                        }
+                                                    </h3>
+
+                                                    <div className="tracking-widest hidden sm:inline-flex items-center gap-1 rounded-md bg-yellow-50 px-2 py-1 text-[10px] font-bold text-yellow-700 tabular-nums">
+                                                        <Clock className="h-3 w-3" />
+                                                        {isExpired
+                                                            ? "Expired"
+                                                            : `Auto-cancel in: ${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`}
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
 
@@ -498,12 +548,33 @@ export default function Checkout({ booking }: Props) {
                                             Pending
                                         </span>
                                     </div>
-                                    <p className="ml-10 mt-1 text-[10px] text-neutral-500">
-                                        Booking created:{" "}
-                                        <span className="font-medium text-neutral-700">
-                                            {formatDateTime(booking.created_at)}
-                                        </span>
-                                    </p>
+                                    <div className="ml-10 mt-1">
+                                        <p className="text-[10px] text-neutral-500">
+                                            Booking created:{" "}
+                                            <span className="font-medium text-neutral-700">
+                                                {formatDateTime(
+                                                    booking.created_at,
+                                                )}
+                                            </span>
+                                        </p>
+
+                                        {/* Mobile countdown */}
+
+                                        <div
+                                            className={`tracking-widest mt-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold tabular-nums sm:hidden ${
+                                                isExpired
+                                                    ? "bg-red-100 text-red-700"
+                                                    : timeLeft <= 60
+                                                      ? "bg-red-50 text-red-600"
+                                                      : "bg-yellow-50 text-yellow-700"
+                                            }`}
+                                        >
+                                            <Clock className="h-3 w-3" />
+                                            {isExpired
+                                                ? "Expired"
+                                                : `Auto-cancel in: ${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`}
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <div className="max-h-[414px] divide-y divide-gray-100 overflow-y-auto">
@@ -738,6 +809,16 @@ export default function Checkout({ booking }: Props) {
                                                     }}
                                                 />
                                             </label>
+                                            {paymentProofPreview && (
+                                                <div className="mt-2 flex items-start gap-1.5 rounded-md border border-yellow-200 bg-yellow-50 px-2.5 py-2">
+                                                    <Info className="mt-0.5 h-3  shrink-0 text-yellow-600" />
+                                                    <p className="text-[10px] leading-relaxed text-yellow-700">
+                                                        Upload failed? Refresh
+                                                        the page and reattach
+                                                        your image.
+                                                    </p>
+                                                </div>
+                                            )}
                                         </div>
                                     )}
 
@@ -799,9 +880,17 @@ export default function Checkout({ booking }: Props) {
 
                                     <button
                                         type="button"
-                                        disabled={!canSubmit || isSubmitting}
+                                        disabled={
+                                            !canSubmit ||
+                                            isSubmitting ||
+                                            isExpired
+                                        }
                                         onClick={() => {
-                                            if (!canSubmit || isSubmitting)
+                                            if (
+                                                !canSubmit ||
+                                                isSubmitting ||
+                                                isExpired
+                                            )
                                                 return;
 
                                             setIsSubmitting(true);
@@ -845,7 +934,9 @@ export default function Checkout({ booking }: Props) {
                                             );
                                         }}
                                         className={`mt-3 flex w-full items-center justify-center gap-2 rounded-md px-3 py-2.5 text-xs font-bold transition ${
-                                            !canSubmit || isSubmitting
+                                            !canSubmit ||
+                                            isSubmitting ||
+                                            isExpired
                                                 ? "cursor-not-allowed bg-gray-300 text-gray-500"
                                                 : "bg-[#b91c1c] text-white hover:bg-[#991b1b]"
                                         }`}
@@ -860,11 +951,13 @@ export default function Checkout({ booking }: Props) {
                                         ) : (
                                             <>
                                                 <CheckCircle2 className="h-3.5 w-3.5" />
-                                                {isAdmin
-                                                    ? "Confirm Walk-In Booking"
-                                                    : paymentProof
-                                                      ? "Submit Booking & Proof"
-                                                      : "Upload Proof to Continue"}
+                                                {isExpired
+                                                    ? "Booking Expired — Please Refresh the Page"
+                                                    : isAdmin
+                                                      ? "Confirm Walk-In Booking"
+                                                      : paymentProof
+                                                        ? "Submit Booking & Proof"
+                                                        : "Upload Proof to Continue"}
                                             </>
                                         )}
                                     </button>

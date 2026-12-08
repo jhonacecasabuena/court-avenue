@@ -113,7 +113,7 @@ export default function CourtSchedule({
             </div>
 
             {showSchedule && (
-                <div className="overflow-x-auto">
+                <div className="relative max-h-[600px] overflow-x-auto">
                     <table className="w-full min-w-[430px] table-fixed border-collapse">
                         <colgroup>
                             {/* Time */}
@@ -127,20 +127,22 @@ export default function CourtSchedule({
 
                         <thead>
                             <tr className="border-b bg-white">
-                                <th className="border-r px-1 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                                {/* Sticky Time Header */}
+                                <th className="sticky top-0 z-30 border-r bg-gray-100 px-1 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-gray-600">
                                     Time
                                 </th>
 
+                                {/* Sticky Court Headers */}
                                 {courts.map((court) => (
                                     <th
                                         key={court.id}
-                                        className="border-r px-1 py-1 text-center last:border-r-0"
+                                        className="sticky top-0 z-30 border-r border-gray-200 bg-white px-1 py-2 text-center last:border-r-0"
                                     >
-                                        <div className="text-[12px] font-semibold text-gray-900">
+                                        <div className="text-[12px] font-bold text-gray-900">
                                             {court.name}
                                         </div>
 
-                                        <div className="text-[11px] font-normal text-gray-800 tracking-wider">
+                                        <div className="text-[11px] font-medium tracking-wide text-gray-500">
                                             ₱
                                             {Number(court.price).toLocaleString(
                                                 "en-PH",
