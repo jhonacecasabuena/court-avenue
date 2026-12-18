@@ -12,72 +12,10 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
+
 class BookingController extends Controller
 {
-    // public function index(): Response
-    // {
-    //     // Delete all expired unpaid bookings.
-    //     // No user_id condition — this applies to every user.
-    //     Booking::query()
-    //         ->where('status', 'pending')
-    //         ->where('payment_status', 'pending')
-    //         ->whereNotNull('expires_at')
-    //         ->where('expires_at', '<=', now())
-    //         ->delete();
-
-    //     $courts = Court::query()
-    //         ->where('status', 'available')
-    //         ->orderBy('id')
-    //         ->get();
-
-    //     $timeSlots = TimeSlot::query()
-    //         ->where('is_active', true)
-    //         ->orderBy('start_time')
-    //         ->get();
-
-    //     $bookedSlots = BookingItem::query()
-    //         ->whereDate(
-    //             'booking_date',
-    //             '>=',
-    //             now()->toDateString()
-    //         )
-    //         ->whereHas('booking', function ($query) {
-    //             $query->whereIn('status', [
-    //                 'pending',
-    //                 'confirmed',
-    //             ]);
-    //         })
-    //         ->with('booking:id,status,payment_status')
-    //         ->get([
-    //             'booking_id',
-    //             'booking_date',
-    //             'court_id',
-    //             'time_slot_id',
-    //         ])
-    //         ->map(function ($item) {
-    //             return [
-    //                 'date' => $item->booking_date->format('Y-m-d'),
-    //                 'court_id' => $item->court_id,
-    //                 'time_slot_id' => $item->time_slot_id,
-    //                 'status' => $item->booking->status,
-    //             ];
-    //         })
-    //         ->values();
-
-    //         $savedCheckout = session('booking.checkout', []);
-
-    //         $savedSelections = $savedCheckout['selections'] ?? [];
-
-    //     return Inertia::render(
-    //         'court_avenue/booking/index',
-    //         [
-    //             'courts' => $courts,
-    //             'timeSlots' => $timeSlots,
-    //             'bookedSlots' => $bookedSlots,
-    //             'savedSelections' => $savedSelections,
-    //         ]
-    //     );
-    // }
+    
 
     public function index(): Response
     {
@@ -292,7 +230,8 @@ class BookingController extends Controller
                 'required',
                 'numeric',
                 'min:0',
-            ],
+            ], 
+            
         ]);
 
         /*
@@ -880,6 +819,12 @@ class BookingController extends Controller
                 'image',
                 'mimes:jpg,jpeg,png,webp',
                 'max:5120',
+            ], 
+            'phone_number' => [
+                $request->user()?->phone_number ? 'nullable' : 'required',
+                'string',
+                'max:20',
+                'regex:/^\+?[0-9\s\-()]+$/',
             ],
         ]);
 
@@ -898,6 +843,16 @@ class BookingController extends Controller
         | CUSTOMER: Await admin payment verification
         |--------------------------------------------------------------------------
         */
+
+        if (
+            $request->user() &&
+            !$request->user()->phone_number &&
+            !empty($validated['phone_number'])
+        ) {
+            $request->user()->update([
+                'phone_number' => $validated['phone_number'],
+            ]);
+        }
 
         $booking->update([
             'payment_proof' => $proofPath,
@@ -962,7 +917,7 @@ class BookingController extends Controller
     }
 
 
-    public function myBookings(): Response
+    public function myBookings(Request $request): Response
     {
         /*
         |--------------------------------------------------------------------------
@@ -996,7 +951,7 @@ class BookingController extends Controller
 
         $bookingsQuery = Booking::query()
             ->with([
-                'user:id,name,email',
+                'user:id,name,email,phone_number',
                 'items.court',
                 'items.timeSlot',
             ])
@@ -1006,12 +961,64 @@ class BookingController extends Controller
             $bookingsQuery->where('user_id', $user->id);
         }
 
-        $bookings = $bookingsQuery->get();
+        $totalBookings = (clone $bookingsQuery)->count();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Count upcoming confirmed bookings
+        |--------------------------------------------------------------------------
+        */
+
+        $upcomingCounts = (clone $bookingsQuery)
+            ->where('status', 'confirmed')
+            ->whereHas('items', function ($query) use ($today, $now) {
+                $query->where(function ($query) use ($today, $now) {
+                    $query->whereDate('booking_date', '>', $today)
+                        ->orWhere(function ($query) use ($today, $now) {
+                            $query->whereDate('booking_date', $today)
+                                ->whereHas('timeSlot', function ($query) use ($now) {
+                                    $query->where(
+                                        'start_time',
+                                        '>',
+                                        $now->format('H:i:s')
+                                    );
+                                });
+                        });
+                });
+            })
+            ->count();
+
+        $perPage = (int) $request->query('per_page', 500);
+
+
+
+        $bookings = $bookingsQuery
+            ->paginate($perPage)
+            ->withQueryString();
+
+        // $bookings = $bookingsQuery
+        //     ->orderByDesc(
+        //         BookingItem::select('booking_date')
+        //             ->whereColumn('booking_items.booking_id', 'bookings.id')
+        //             ->orderByDesc('booking_date')
+        //             ->limit(1)
+        //     )
+        //     ->paginate($perPage)
+        //     ->withQueryString();
+
+
+
+        // $bookings = $bookingsQuery->get();   
+        // $bookings = $bookingsQuery
+        //     ->paginate(10)
+        //     ->withQueryString();
 
         return Inertia::render(
             'court_avenue/booking/my_bookings',
             [
                 'bookings' => $bookings,
+                 'totalBookings' => $totalBookings,
+                  'upcomingCounts' => $upcomingCounts,
             ]
         );
     }

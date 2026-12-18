@@ -80,6 +80,35 @@ export default function Register({ passwordRules }: Props) {
                             <InputError message={errors.email} />
                         </div>
 
+                        {/* Phone Number */}
+                        <div className="space-y-2">
+                            <Label
+                                htmlFor="phone_number"
+                                className="text-sm font-semibold text-gray-800"
+                            >
+                                Phone Number{" "}
+                                <span className="text-xs font-normal text-gray-400">
+                                    (Optional)
+                                </span>
+                            </Label>
+
+                            <Input
+                                id="phone_number"
+                                type="tel"
+                                name="phone_number"
+                                tabIndex={3}
+                                autoComplete="tel"
+                                placeholder="+63 9XX XXX XXXX"
+                                maxLength={20}
+                                className="h-12 rounded-xl border-gray-200 bg-gray-50 px-4 text-gray-950 placeholder:text-gray-400 transition focus:border-[#b91c1c] focus:bg-white focus:ring-[#b91c1c]/20"
+                            />
+
+                            <InputError
+                                message={errors.phone_number}
+                                className="mt-1"
+                            />
+                        </div>
+
                         {/* Password */}
                         <div className="space-y-2">
                             <Label
@@ -93,7 +122,7 @@ export default function Register({ passwordRules }: Props) {
                                 id="password"
                                 name="password"
                                 required
-                                tabIndex={3}
+                                tabIndex={4}
                                 autoComplete="new-password"
                                 placeholder="Create a password (8+ characters)"
                                 passwordrules={passwordRules}
@@ -116,7 +145,7 @@ export default function Register({ passwordRules }: Props) {
                                 id="password_confirmation"
                                 name="password_confirmation"
                                 required
-                                tabIndex={4}
+                                tabIndex={5}
                                 autoComplete="new-password"
                                 placeholder="Confirm your password"
                                 passwordrules={passwordRules}
@@ -131,7 +160,7 @@ export default function Register({ passwordRules }: Props) {
                         {/* Create account */}
                         <Button
                             type="submit"
-                            tabIndex={5}
+                            tabIndex={6}
                             disabled={processing}
                             data-test="register-user-button"
                             className="mt-2 h-12 w-full rounded-xl bg-[#b91c1c] text-sm font-bold text-white shadow-lg shadow-red-900/15 transition-all hover:bg-red-800 hover:shadow-xl hover:shadow-red-900/20"
@@ -157,7 +186,7 @@ export default function Register({ passwordRules }: Props) {
                 Already have an account?{" "}
                 <TextLink
                     href={login()}
-                    tabIndex={6}
+                    tabIndex={7}
                     className="font-semibold text-[#b91c1c] hover:text-red-800"
                 >
                     Log in

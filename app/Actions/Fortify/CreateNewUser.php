@@ -21,11 +21,19 @@ class CreateNewUser implements CreatesNewUsers
     {
         Validator::make($input, [
             ...$this->profileRules(),
+             'phone_number' => [
+                'nullable',
+                'string',
+                'max:20',
+                'regex:/^\+?[0-9\s\-()]+$/',
+            ],
+
             'password' => $this->passwordRules(),
         ])->validate();
 
         $user = User::create([
             'name' => $input['name'],
+            'phone_number' => $input['phone_number'] ?? null,
             'email' => $input['email'],
             'password' => $input['password'],
         ]);

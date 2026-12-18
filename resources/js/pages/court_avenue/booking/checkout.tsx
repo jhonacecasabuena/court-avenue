@@ -28,6 +28,7 @@ type AuthUser = {
     name: string;
     email: string;
     role: string;
+    phone_number: string;
 };
 
 type PageProps = {
@@ -139,6 +140,8 @@ const formatDateTime = (date: string | null | undefined) => {
 export default function Checkout({ booking }: Props) {
     const { auth } = usePage<PageProps>().props;
 
+    const isAdmin = auth.user?.role === "admin";
+
     const [paymentProof, setPaymentProof] = useState<File | null>(null);
     const [paymentProofPreview, setPaymentProofPreview] = useState<
         string | null
@@ -153,6 +156,12 @@ export default function Checkout({ booking }: Props) {
     const [selectedQR, setSelectedQR] = useState<"gcash" | "gotyme" | "bpi">(
         "gcash",
     );
+
+    const [phoneNumber, setPhoneNumber] = useState("");
+
+    const needsPhoneNumber = !isAdmin && !auth.user?.phone_number;
+
+    const isPhoneNumberMissing = needsPhoneNumber && !phoneNumber.trim();
 
     const closeMenu = () => {
         setOpen(false);
@@ -177,8 +186,6 @@ export default function Checkout({ booking }: Props) {
             },
         );
     };
-
-    const isAdmin = auth.user?.role === "admin";
 
     const canSubmit = isAdmin
         ? walkInName.trim().length > 0
@@ -826,6 +833,50 @@ export default function Checkout({ booking }: Props) {
                                 </div>
                             </section>
 
+                            {needsPhoneNumber && (
+                                <div className="my-3 rounded-md border border-red-200 bg-red-50 p-3">
+                                    <div className="mb-2">
+                                        <p className="text-xs font-bold text-gray-900">
+                                            Contact Information
+                                        </p>
+                                        <p className="text-[10px] leading-relaxed text-gray-600">
+                                            You haven't provided a phone number
+                                            when creating your account. Please
+                                            add your contact number to continue
+                                            with your booking so we can reach
+                                            you if needed.
+                                        </p>
+                                    </div>
+
+                                    <label
+                                        htmlFor="phone_number"
+                                        className="mb-1 block text-[10px] font-semibold text-gray-700"
+                                    >
+                                        Phone Number{" "}
+                                        <span className="text-red-600">*</span>
+                                    </label>
+
+                                    <input
+                                        id="phone_number"
+                                        type="tel"
+                                        value={phoneNumber}
+                                        onChange={(e) =>
+                                            setPhoneNumber(e.target.value)
+                                        }
+                                        placeholder="+63 9XX XXX XXXX"
+                                        maxLength={20}
+                                        className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-xs text-gray-900 outline-none transition focus:border-[#b91c1c] focus:ring-1 focus:ring-[#b91c1c]"
+                                    />
+
+                                    {isPhoneNumberMissing && (
+                                        <p className="mt-1 text-[10px] text-red-600">
+                                            Phone number is required to
+                                            continue.
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+
                             {/* Order Summary */}
                             <section className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
                                 <div className="flex items-center gap-2 border-b border-red-100 bg-red-50 px-3 py-2.5">
@@ -883,13 +934,15 @@ export default function Checkout({ booking }: Props) {
                                         disabled={
                                             !canSubmit ||
                                             isSubmitting ||
-                                            isExpired
+                                            isExpired ||
+                                            isPhoneNumberMissing
                                         }
                                         onClick={() => {
                                             if (
                                                 !canSubmit ||
                                                 isSubmitting ||
-                                                isExpired
+                                                isExpired ||
+                                                isPhoneNumberMissing
                                             )
                                                 return;
 
@@ -906,6 +959,16 @@ export default function Checkout({ booking }: Props) {
                                                 formData.append(
                                                     "payment_proof",
                                                     paymentProof,
+                                                );
+                                            }
+
+                                            if (
+                                                needsPhoneNumber &&
+                                                phoneNumber.trim()
+                                            ) {
+                                                formData.append(
+                                                    "phone_number",
+                                                    phoneNumber.trim(),
                                                 );
                                             }
 
@@ -936,7 +999,8 @@ export default function Checkout({ booking }: Props) {
                                         className={`mt-3 flex w-full items-center justify-center gap-2 rounded-md px-3 py-2.5 text-xs font-bold transition ${
                                             !canSubmit ||
                                             isSubmitting ||
-                                            isExpired
+                                            isExpired ||
+                                            isPhoneNumberMissing
                                                 ? "cursor-not-allowed bg-gray-300 text-gray-500"
                                                 : "bg-[#b91c1c] text-white hover:bg-[#991b1b]"
                                         }`}

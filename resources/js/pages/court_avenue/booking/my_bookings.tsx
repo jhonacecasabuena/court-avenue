@@ -32,6 +32,7 @@ import {
     X,
     XCircle,
     MoreHorizontal,
+    Phone,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -41,6 +42,7 @@ type AuthUser = {
     name: string;
     email: string;
     role?: string;
+    phone_number: string;
 };
 
 type PageProps = {
@@ -75,6 +77,7 @@ type Booking = {
         id: number;
         name: string;
         email: string;
+        phone_number: string;
     } | null;
     customer_name: string;
     subtotal: number | string;
@@ -96,8 +99,28 @@ type Booking = {
     items: BookingItem[];
 };
 
+type Pagination<T> = {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+    // links: {
+    //     url: string | null;
+    //     label: string;
+    //     active: boolean;
+    // }[];
+};
+
 type Props = {
-    bookings: Booking[];
+    bookings: Pagination<Booking>;
+    totalBookings: number;
+    upcomingCounts: number;
+    // bookings: Booking[];
 };
 
 type BookingFilter = "all" | "pending" | "confirmed" | "upcoming";
@@ -256,20 +279,26 @@ const isUpcomingBooking = (booking: Booking) => {
     const now = new Date();
 
     return booking.items?.some((item) => {
-        const bookingDateTime = new Date(
-            `${item.booking_date}T${item.time_slot.start_time}`,
-        );
+        const [year, month, day] = item.booking_date.split("-").map(Number);
 
-        return (
-            !Number.isNaN(bookingDateTime.getTime()) && bookingDateTime > now
-        );
+        const [hours, minutes] = item.time_slot.start_time
+            .split(":")
+            .map(Number);
+
+        const bookingDateTime = new Date(year, month - 1, day, hours, minutes);
+
+        return bookingDateTime > now;
     });
 };
-//
 
 //admin
 
-export default function MyBookings({ bookings }: Props) {
+export default function MyBookings({
+    bookings,
+    totalBookings,
+    upcomingCounts,
+}: Props) {
+    const bookingList = bookings.data;
     const { auth } = usePage<PageProps>().props;
     const [open, setOpen] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -303,6 +332,7 @@ export default function MyBookings({ bookings }: Props) {
         "gcash",
     );
     const [currentTime, setCurrentTime] = useState(Date.now());
+    const [bookingDateFilter, setBookingDateFilter] = useState("");
 
     useEffect(() => {
         const interval = setInterval(() => {
@@ -333,12 +363,7 @@ export default function MyBookings({ bookings }: Props) {
 
     const isAdmin = auth.user?.role === "admin";
 
-    const filteredBookings = bookings.filter((booking) => {
-        // Filter by booking status for both admin and user.
-        // if (bookingFilter !== "all" && booking.status !== bookingFilter) {
-        //     return false;
-        // }
-
+    const filteredBookings = bookingList.filter((booking) => {
         if (bookingFilter === "confirmed") {
             if (!isUpcomingBooking(booking)) return false;
         } else if (bookingFilter === "upcoming") {
@@ -350,50 +375,90 @@ export default function MyBookings({ bookings }: Props) {
             return false;
         }
 
-        // if (bookingFilter === "upcoming") {
-        //     if (!isUpcomingBooking(booking)) return false;
-        // } else if (
-        //     bookingFilter !== "all" &&
-        //     booking.status !== bookingFilter
-        // ) {
-        //     return false;
-        // }
+        if (bookingDateFilter) {
+            const hasMatchingDate = booking.items?.some((item) => {
+                const bookingDate = String(item.booking_date ?? "").slice(
+                    0,
+                    10,
+                );
 
-        // Search bookings for both admin and user.
+                return bookingDate === bookingDateFilter;
+            });
+
+            if (!hasMatchingDate) return false;
+        }
+
         if (!bookingSearch.trim()) {
             return true;
         }
 
         const search = bookingSearch.trim().toLowerCase();
 
+        const getDateSearchText = (value?: string | null): string => {
+            if (!value) return "";
+
+            const raw = String(value).trim();
+            const parsed = new Date(
+                /^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T00:00:00` : raw,
+            );
+
+            if (Number.isNaN(parsed.getTime())) return raw.toLowerCase();
+
+            const fmt = (locale: string, options: Intl.DateTimeFormatOptions) =>
+                parsed.toLocaleDateString(locale, options);
+
+            return [
+                raw,
+                fmt("en-CA", {}), // 2026-12-11 (local date)
+                formatDate(value), // December 11, 2026
+                fmt("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                }), // Dec 11, 2026
+                fmt("en-US", { month: "long", day: "numeric" }), // December 11
+                fmt("en-US", { month: "short", day: "numeric" }), // Dec 11
+                fmt("en-GB", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                }), // 11 December 2026
+                fmt("en-GB", { day: "numeric", month: "long" }), // 11 December
+            ]
+                .join(" | ")
+                .toLowerCase();
+        };
+
         return (
             booking.booking_reference?.toLowerCase().includes(search) ||
             booking.user?.name?.toLowerCase().includes(search) ||
             booking.customer_name?.toLowerCase().includes(search) ||
-            booking.items?.some((item) =>
-                item.court?.name?.toLowerCase().includes(search),
-            ) ||
-            (booking.created_at &&
-                new Date(booking.created_at)
-                    .toLocaleDateString("en-PH", {
-                        year: "numeric",
-                        month: "long",
-                        day: "numeric",
-                    })
-                    .toLowerCase()
-                    .includes(search))
+            booking.items?.some(
+                (item) =>
+                    item.court?.name?.toLowerCase().includes(search) ||
+                    getDateSearchText(item.booking_date).includes(search),
+            )
+            // (booking.created_at &&
+            //     new Date(booking.created_at)
+            //         .toLocaleDateString("en-PH", {
+            //             year: "numeric",
+            //             month: "long",
+            //             day: "numeric",
+            //         })
+            //         .toLowerCase()
+            //         .includes(search))
         );
     });
 
-    const pendingCount = bookings.filter(
+    const pendingCount = bookingList.filter(
         (booking) => booking.status === "pending",
     ).length;
 
-    const confirmedCount = bookings.filter(
+    const confirmedCount = bookingList.filter(
         (booking) => booking.status === "confirmed",
     ).length;
 
-    const upcomingCount = bookings.filter((booking) =>
+    const upcomingCount = bookingList.filter((booking) =>
         isFutureDateBooking(booking),
     ).length;
 
@@ -731,18 +796,20 @@ export default function MyBookings({ bookings }: Props) {
                     {/* Admin Booking Filters */}
                     {/* Booking Filters — Admin and User */}
                     <div className="mb-3 rounded-xl border border-neutral-200 bg-white p-2.5 shadow-sm sm:mb-5 sm:rounded-2xl sm:p-4">
-                        <div className="mb-2 sm:mb-3">
-                            <h2 className="text-xs font-bold text-neutral-900 sm:text-sm">
-                                {isAdmin
-                                    ? "Manage Bookings"
-                                    : "Find My Bookings"}
-                            </h2>
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                            <div>
+                                <h2 className="text-xs font-bold text-neutral-900 sm:text-sm">
+                                    {isAdmin
+                                        ? "Manage Bookings"
+                                        : "Find My Bookings"}
+                                </h2>
 
-                            <p className="mt-0.5 hidden text-[10px] text-neutral-500 sm:mt-1 sm:block sm:text-xs">
-                                {isAdmin
-                                    ? "Search and filter transactions by booking status."
-                                    : "Search your reservations or filter them by booking status."}
-                            </p>
+                                <p className="mt-0.5 hidden text-[10px] text-neutral-500 sm:mt-1 sm:block sm:text-xs">
+                                    {isAdmin
+                                        ? "Search and filter transactions by booking status."
+                                        : "Search your reservations or filter them by booking status."}
+                                </p>
+                            </div>
                         </div>
 
                         {/* Booking Status Filters */}
@@ -762,12 +829,12 @@ export default function MyBookings({ bookings }: Props) {
                                     {
                                         label: "Upcoming",
                                         value: "upcoming",
-                                        count: upcomingCount,
+                                        count: upcomingCounts,
                                     },
                                     {
                                         label: "All Bookings",
                                         value: "all",
-                                        count: bookings.length,
+                                        count: totalBookings,
                                     },
                                 ] as const
                             ).map((filter) => {
@@ -780,7 +847,7 @@ export default function MyBookings({ bookings }: Props) {
                                         onClick={() =>
                                             setBookingFilter(filter.value)
                                         }
-                                        className={`tracking-wide inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold transition sm:gap-2 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-xs ${
+                                        className={`tracking-wide inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold  sm:gap-2 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-xs ${
                                             active
                                                 ? "border-[#b91c1c] bg-[#b91c1c] text-white shadow-sm"
                                                 : "border-neutral-200 bg-white text-neutral-600 hover:border-red-200 hover:bg-red-50 hover:text-[#b91c1c]"
@@ -803,40 +870,109 @@ export default function MyBookings({ bookings }: Props) {
                         </div>
 
                         {/* Search Bookings */}
+
                         <div className="mt-2.5 sm:mt-3">
-                            <div className="relative">
-                                <Search
-                                    size={16}
-                                    className="absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400"
-                                />
+                            {/* Search and Calendar */}
+                            <div className="flex w-full items-center gap-2">
+                                {/* Search Input */}
+                                <div className="relative min-w-0 flex-1">
+                                    <Search
+                                        size={16}
+                                        className="absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400"
+                                    />
 
-                                <input
-                                    type="text"
-                                    value={bookingSearch}
-                                    onChange={(event) =>
-                                        setBookingSearch(event.target.value)
-                                    }
-                                    placeholder={
-                                        isAdmin
-                                            ? "Search name, email, reference, or court..."
-                                            : "Search booking reference or court..."
-                                    }
-                                    aria-label="Search bookings"
-                                    className="h-9 w-full rounded-lg border border-neutral-200 bg-white pr-10 pl-9 text-xs text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[#b91c1c] focus:ring-2 focus:ring-red-100 sm:h-10 sm:rounded-xl sm:text-sm"
-                                    autoFocus
-                                />
+                                    <input
+                                        type="text"
+                                        value={bookingSearch}
+                                        onChange={(event) =>
+                                            setBookingSearch(event.target.value)
+                                        }
+                                        placeholder={
+                                            isAdmin
+                                                ? "Search name, email, reference, or court..."
+                                                : "Search booking reference or court..."
+                                        }
+                                        aria-label="Search bookings"
+                                        className="h-9 w-full rounded-lg border border-neutral-200 bg-white pr-9 pl-9 text-xs text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[#b91c1c] focus:ring-2 focus:ring-red-100 sm:h-10 sm:rounded-xl sm:text-sm"
+                                        autoFocus
+                                    />
 
-                                {bookingSearch && (
+                                    {bookingSearch && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setBookingSearch("")}
+                                            aria-label="Clear booking search"
+                                            className="absolute top-1/2 right-3 -translate-y-1/2 text-neutral-400 transition hover:text-[#b91c1c]"
+                                        >
+                                            <XCircle size={16} />
+                                        </button>
+                                    )}
+                                </div>
+
+                                {/* Calendar Date Filter */}
+                                {/* Calendar Date Filter */}
+                                {/* Calendar Date Filter */}
+                                <div className="relative flex shrink-0 items-center">
+                                    <input
+                                        id="booking-date-filter"
+                                        type="date"
+                                        value={bookingDateFilter}
+                                        onChange={(event) =>
+                                            setBookingDateFilter(
+                                                event.target.value,
+                                            )
+                                        }
+                                        aria-label="Search by date"
+                                        className="sr-only"
+                                    />
+
                                     <button
                                         type="button"
-                                        onClick={() => setBookingSearch("")}
-                                        aria-label="Clear booking search"
-                                        className="absolute top-1/2 right-3 -translate-y-1/2 text-neutral-400 transition hover:text-[#b91c1c]"
+                                        aria-label="Search by date"
+                                        title="Search by date"
+                                        onClick={() => {
+                                            const dateInput =
+                                                document.getElementById(
+                                                    "booking-date-filter",
+                                                ) as HTMLInputElement | null;
+
+                                            if (dateInput?.showPicker) {
+                                                dateInput.showPicker();
+                                            } else {
+                                                dateInput?.focus();
+                                                dateInput?.click();
+                                            }
+                                        }}
+                                        className={`flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition sm:h-10 sm:gap-2 sm:px-3 sm:text-sm ${
+                                            bookingDateFilter
+                                                ? "border-red-200 bg-red-50 text-[#b91c1c]"
+                                                : "border-neutral-200 bg-white text-neutral-600 hover:border-red-200 hover:bg-red-50 hover:text-[#b91c1c]"
+                                        }`}
                                     >
-                                        <XCircle size={16} />
+                                        <CalendarDays size={17} />
                                     </button>
-                                )}
+                                </div>
                             </div>
+
+                            {/* Selected Date Indicator */}
+                            {bookingDateFilter && (
+                                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-500">
+                                    <span>
+                                        Showing bookings for{" "}
+                                        <span className="font-semibold text-neutral-800">
+                                            {formatDate(bookingDateFilter)}
+                                        </span>
+                                    </span>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setBookingDateFilter("")}
+                                        className="font-semibold text-[#b91c1c] hover:underline"
+                                    >
+                                        Clear date
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     </div>
 
@@ -1023,34 +1159,50 @@ export default function MyBookings({ bookings }: Props) {
                                                             </div>
 
                                                             {/* Booked By */}
-                                                            <div className=" flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                                                                <span className="text-[10px] font-bold tracking-wider text-neutral-700">
-                                                                    Booked By:
-                                                                </span>
+                                                            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+                                                                <div className="flex items-center gap-1.5">
+                                                                    <span className="text-[10px] font-bold tracking-wider text-neutral-700">
+                                                                        Booked
+                                                                        By:
+                                                                    </span>
 
-                                                                <span
-                                                                    className={`tracking-wider font-semibold text-neutral-800 ${
-                                                                        isAdmin
-                                                                            ? "no-underline text-[10px]"
-                                                                            : " text-[11px]"
-                                                                    }`}
-                                                                >
-                                                                    {booking
-                                                                        .user
-                                                                        ?.name ??
-                                                                        "Unknown Booker"}
-                                                                </span>
+                                                                    <span
+                                                                        className={`font-semibold tracking-wide text-neutral-800 ${
+                                                                            isAdmin
+                                                                                ? "text-[10px]"
+                                                                                : "text-[11px]"
+                                                                        }`}
+                                                                    >
+                                                                        {booking
+                                                                            .user
+                                                                            ?.name ??
+                                                                            "Unknown Booker"}
+                                                                    </span>
+                                                                </div>
 
-                                                                <span className="hidden text-neutral-300 sm:inline">
-                                                                    ·
-                                                                </span>
+                                                                <span className="hidden h-3 w-px bg-neutral-200 sm:block" />
 
-                                                                <span className=" break-all text-xs text-neutral-500">
-                                                                    {booking
-                                                                        .user
-                                                                        ?.email ??
-                                                                        "Email unavailable"}
-                                                                </span>
+                                                                <div className="flex min-w-0 items-center gap-1.5 text-neutral-500">
+                                                                    <Mail className="h-3 w-3 shrink-0" />
+                                                                    <span className="break-all text-[10px] sm:text-xs">
+                                                                        {booking
+                                                                            .user
+                                                                            ?.email ??
+                                                                            "Email unavailable"}
+                                                                    </span>
+                                                                </div>
+
+                                                                <span className="hidden h-3 w-px bg-neutral-200 sm:block" />
+
+                                                                <div className="flex items-center gap-1.5 text-neutral-500">
+                                                                    <Phone className="h-3 w-3 shrink-0" />
+                                                                    <span className="text-[10px] sm:text-xs">
+                                                                        {booking
+                                                                            .user
+                                                                            ?.phone_number ??
+                                                                            "Phone unavailable"}
+                                                                    </span>
+                                                                </div>
                                                             </div>
 
                                                             {/* Mobile countdown */}
@@ -1734,6 +1886,58 @@ export default function MyBookings({ bookings }: Props) {
                                         </div>
                                     );
                                 })}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Pagination */}
+                    {isAdmin && bookings.total > 0 && (
+                        <div className="mt-5 flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                            <p className="text-xs text-neutral-500">
+                                Showing{" "}
+                                <span className="font-semibold text-neutral-800">
+                                    {bookings.from ?? 0}–{bookings.to ?? 0}
+                                </span>{" "}
+                                of{" "}
+                                <span className="font-semibold text-neutral-800">
+                                    {bookings.total}
+                                </span>{" "}
+                                bookings
+                                <span className="mx-1">·</span>
+                                Page {bookings.current_page} of{" "}
+                                {bookings.last_page}
+                            </p>
+
+                            <div className="flex gap-2">
+                                <button
+                                    type="button"
+                                    disabled={!bookings.prev_page_url}
+                                    onClick={() =>
+                                        bookings.prev_page_url &&
+                                        router.visit(bookings.prev_page_url, {
+                                            preserveState: true,
+                                            preserveScroll: true,
+                                        })
+                                    }
+                                    className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40"
+                                >
+                                    Previous
+                                </button>
+
+                                <button
+                                    type="button"
+                                    disabled={!bookings.next_page_url}
+                                    onClick={() =>
+                                        bookings.next_page_url &&
+                                        router.visit(bookings.next_page_url, {
+                                            preserveState: true,
+                                            preserveScroll: true,
+                                        })
+                                    }
+                                    className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40"
+                                >
+                                    Next
+                                </button>
                             </div>
                         </div>
                     )}
