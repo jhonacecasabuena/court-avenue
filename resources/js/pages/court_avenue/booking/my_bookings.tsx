@@ -1,5 +1,8 @@
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import { useState, useEffect } from "react";
+import Calendar from "react-calendar";
+import "react-calendar/dist/Calendar.css";
+import type { Value } from "react-calendar/src/shared/types.js";
 import {
     ArrowLeft,
     CalendarDays,
@@ -333,6 +336,7 @@ export default function MyBookings({
     );
     const [currentTime, setCurrentTime] = useState(Date.now());
     const [bookingDateFilter, setBookingDateFilter] = useState("");
+    const [showCalendar, setShowCalendar] = useState(false);
 
     useEffect(() => {
         const interval = setInterval(() => {
@@ -912,7 +916,7 @@ export default function MyBookings({
                                 {/* Calendar Date Filter */}
                                 {/* Calendar Date Filter */}
                                 {/* Calendar Date Filter */}
-                                <div className="relative flex shrink-0 items-center">
+                                {/* <div className="relative flex shrink-0 items-center">
                                     <input
                                         id="booking-date-filter"
                                         type="date"
@@ -951,7 +955,29 @@ export default function MyBookings({
                                     >
                                         <CalendarDays size={17} />
                                     </button>
-                                </div>
+                                </div> */}
+
+                                {/* Calendar Date Filter */}
+                                {isAdmin && (
+                                    <>
+                                        <div className="relative shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setShowCalendar(true)
+                                                }
+                                                aria-label="Search bookings by date"
+                                                className={`flex h-9 w-9 items-center justify-center rounded-lg border transition sm:h-10 sm:w-10 ${
+                                                    bookingDateFilter
+                                                        ? "border-red-200 bg-red-50 text-[#b91c1c]"
+                                                        : "border-neutral-200 bg-white text-neutral-600 hover:border-red-200 hover:bg-red-50"
+                                                }`}
+                                            >
+                                                <CalendarDays size={17} />
+                                            </button>
+                                        </div>
+                                    </>
+                                )}
                             </div>
 
                             {/* Selected Date Indicator */}
@@ -971,6 +997,114 @@ export default function MyBookings({
                                     >
                                         Clear date
                                     </button>
+                                </div>
+                            )}
+
+                            {/* Responsive Calendar Modal */}
+                            {showCalendar && (
+                                <div
+                                    className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+                                    onClick={() => setShowCalendar(false)}
+                                >
+                                    <div
+                                        className="w-full max-w-[360px] rounded-2xl bg-white p-5 shadow-2xl"
+                                        onClick={(event) =>
+                                            event.stopPropagation()
+                                        }
+                                    >
+                                        <div className="mb-4 flex items-center justify-between">
+                                            <div>
+                                                <h3 className="text-sm font-bold text-neutral-900">
+                                                    Filter Bookings by Date
+                                                </h3>
+                                                <p className="mt-1 text-xs text-neutral-500">
+                                                    Select a booking date
+                                                </p>
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setShowCalendar(false)
+                                                }
+                                                className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100"
+                                                aria-label="Close calendar"
+                                            >
+                                                <X size={18} />
+                                            </button>
+                                        </div>
+
+                                        <Calendar
+                                            calendarType="gregory"
+                                            locale="en-US"
+                                            value={
+                                                bookingDateFilter
+                                                    ? new Date(
+                                                          ...(bookingDateFilter
+                                                              .split("-")
+                                                              .map(Number)
+                                                              .map(
+                                                                  (
+                                                                      value,
+                                                                      index,
+                                                                  ) =>
+                                                                      index ===
+                                                                      1
+                                                                          ? value -
+                                                                            1
+                                                                          : value,
+                                                              ) as [
+                                                              number,
+                                                              number,
+                                                              number,
+                                                          ]),
+                                                      )
+                                                    : null
+                                            }
+                                            onChange={(value) => {
+                                                if (value instanceof Date) {
+                                                    const year =
+                                                        value.getFullYear();
+                                                    const month = String(
+                                                        value.getMonth() + 1,
+                                                    ).padStart(2, "0");
+                                                    const day = String(
+                                                        value.getDate(),
+                                                    ).padStart(2, "0");
+
+                                                    setBookingDateFilter(
+                                                        `${year}-${month}-${day}`,
+                                                    );
+
+                                                    setShowCalendar(false);
+                                                }
+                                            }}
+                                            className="court-calendar text-neutral-800"
+                                        />
+
+                                        <div className="mt-4 flex gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setBookingDateFilter("");
+                                                    setShowCalendar(false);
+                                                }}
+                                                className="flex-1 rounded-lg border border-neutral-200 py-2.5 text-xs font-semibold text-neutral-600"
+                                            >
+                                                Clear Date
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setShowCalendar(false)
+                                                }
+                                                className="flex-1 rounded-lg bg-[#b91c1c] py-2.5 text-xs font-semibold text-white"
+                                            >
+                                                Done
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
                             )}
                         </div>
